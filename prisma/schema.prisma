@@ -95,7 +95,7 @@ model Registration {
 model Transaction {
   id             String   @id @default(cuid())
   userId         String
-  type           String   // deposit | withdraw | manual_adjust | subscription | redeem
+  type           String   // deposit | withdraw | manual_adjust | subscription | redeem | referral_commission
   method         String?  // bKash | Nagad | system
   amount         Int
   txId           String?
@@ -106,6 +106,9 @@ model Transaction {
   promoBonus     Int      @default(0)
   approvedBy     String?
   approvedAt     DateTime?
+  // Idempotency protection — prevents duplicate transactions from double-swipe or network retry.
+  // If the same idempotencyKey is sent twice, backend returns the original transaction.
+  idempotencyKey String?  @unique
   createdAt      DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -55,7 +55,25 @@ export async function POST(req: Request) {
     if (!user) return errorResponse("Authentication required", 401);
 
     const body = await req.json();
-    const { plan, method, txId } = body || {};
+    const { plan, method, txId, idempotencyKey } = body || {};
+
+    // ====== IDEMPOTENCY CHECK (anti-duplicate subscription) ======
+    if (idempotencyKey && typeof idempotencyKey === "string") {
+      const existing = await db.transaction.findFirst({
+        where: {
+          idempotencyKey: idempotencyKey.trim(),
+          userId: user.id,
+          type: "subscription",
+        },
+      });
+      if (existing) {
+        return json({
+          transaction: existing,
+          idempotent: true,
+          message: "Subscription already processed (idempotent response)",
+        });
+      }
+    }
 
     if (!plan || !["pro", "max"].includes(plan)) {
       return errorResponse("Invalid plan (must be pro or max)", 400);
@@ -63,8 +81,8 @@ export async function POST(req: Request) {
     if (method && !["bKash", "Nagad"].includes(method)) {
       return errorResponse("Invalid payment method", 400);
     }
-    if (!txId) {
-      return errorResponse("Transaction ID (txId) is required", 400);
+    if (!txId || String(txId).trim().length < 4) {
+      return errorResponse("Transaction ID (txId) must be at least 4 characters", 400);
     }
 
     // Read prices from admin-configured settings
@@ -106,11 +124,12 @@ export async function POST(req: Request) {
           type: "subscription",
           method: method || null,
           amount,
-          txId: String(txId),
+          txId: String(txId).trim(),
           status: "approved",
           reason: `Subscription: ${plan} plan (30 days)`,
           approvedBy: "system",
           approvedAt: now,
+          idempotencyKey: idempotencyKey ? String(idempotencyKey).trim() : null,
         },
       });
 

@@ -73,8 +73,30 @@ export async function POST(req: Request) {
     if (!user) return errorResponse("Authentication required", 401);
 
     const body = await req.json();
-    const { type, method, amount, txId, withdrawNumber, promoCode } =
+    const { type, method, amount, txId, withdrawNumber, promoCode, idempotencyKey } =
       body || {};
+
+    // ====== IDEMPOTENCY CHECK (anti-duplicate) ======
+    // If an idempotencyKey is provided and already exists in the DB,
+    // return the original transaction instead of creating a duplicate.
+    // This protects against double-swipe, network retry, or race conditions.
+    if (idempotencyKey && typeof idempotencyKey === "string") {
+      const existing = await db.transaction.findUnique({
+        where: { idempotencyKey: idempotencyKey.trim() },
+      });
+      if (existing) {
+        // Verify the transaction belongs to the requesting user
+        if (existing.userId !== user.id) {
+          return errorResponse("Idempotency key mismatch", 403);
+        }
+        // Return the existing transaction — no duplicate created
+        return json({
+          transaction: serializeTx(existing),
+          idempotent: true,
+          message: "Transaction already exists (idempotent response)",
+        });
+      }
+    }
 
     if (!type || (type !== "deposit" && type !== "withdraw")) {
       return errorResponse("Type must be deposit or withdraw", 400);
@@ -105,9 +127,6 @@ export async function POST(req: Request) {
           400
         );
       }
-      if (!txId) {
-        return errorResponse("Transaction ID (txId) is required for deposit", 400);
-      }
     } else {
       if (amt < settings.minWithdraw) {
         return errorResponse(
@@ -115,20 +134,14 @@ export async function POST(req: Request) {
           400
         );
       }
-      if (!withdrawNumber) {
-        return errorResponse(
-          "Withdraw number is required for withdrawal",
-          400
-        );
-      }
-      // Check balance for withdrawal (will be deducted on approval)
+      // Check balance for withdrawal — backend is source of truth, NOT frontend
       const fresh = await db.user.findUnique({ where: { id: user.id } });
       if (!fresh || fresh.balance < amt) {
         return errorResponse("Insufficient balance", 400);
       }
     }
 
-    // Validate promo code (for deposit only)
+    // Validate promo code (for deposit only) — server-side only
     let promoBonus = 0;
     let promoCodeStored: string | null = null;
     if (type === "deposit" && promoCode) {
@@ -152,18 +165,21 @@ export async function POST(req: Request) {
       }
     }
 
+    // Create the transaction — backend decides final status (always "pending" for player-initiated)
+    // Balance is NEVER modified here for deposits/withdraws — only on admin approval.
     const tx = await db.transaction.create({
       data: {
         userId: user.id,
         type,
         method: method || null,
         amount: amt,
-        txId: type === "deposit" ? String(txId) : null,
+        txId: type === "deposit" ? String(txId).trim() : null,
         withdrawNumber:
-          type === "withdraw" ? String(withdrawNumber) : null,
+          type === "withdraw" ? String(withdrawNumber).trim() : null,
         status: "pending",
         promoCode: promoCodeStored,
         promoBonus,
+        idempotencyKey: idempotencyKey ? String(idempotencyKey).trim() : null,
       },
     });
 

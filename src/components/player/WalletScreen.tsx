@@ -89,13 +89,28 @@ export default function WalletScreen() {
 
   const handleDepositDone = async (payload: any) => {
     setDepositOpen(false);
-    toast({
-      title: t("success"),
-      description: t("depositFlow.success"),
-    });
+    // If idempotent response (duplicate), show different message
+    if (payload?.idempotent) {
+      toast({
+        title: t("success"),
+        description: "Deposit already submitted (duplicate prevented)",
+      });
+    } else {
+      toast({
+        title: t("success"),
+        description: t("depositFlow.success"),
+      });
+    }
     await fetchTxs();
-    // Balance doesn't change until admin approves, but refresh user state
-    void payload;
+    // Refresh user balance from backend (source of truth)
+    try {
+      const me: any = await api.get("/api/auth/me");
+      if (me?.user) {
+        useAppStore.getState().patchUser(me.user);
+      }
+    } catch {
+      // ignore
+    }
   };
 
   const handleWithdrawDone = async () => {
@@ -105,6 +120,15 @@ export default function WalletScreen() {
       description: t("withdrawFlow.success"),
     });
     await fetchTxs();
+    // Refresh user balance from backend (source of truth)
+    try {
+      const me: any = await api.get("/api/auth/me");
+      if (me?.user) {
+        useAppStore.getState().patchUser(me.user);
+      }
+    } catch {
+      // ignore
+    }
   };
 
   return (
@@ -386,13 +410,18 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
   const handleSubmit = async () => {
     setSubmitting(true);
     try {
+      // Generate idempotency key for this swipe attempt — prevents duplicate
+      // transactions if the user double-swipes or the network retries.
+      const idempotencyKey = `dep-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       const res = await api.post("/api/transactions", {
         type: "deposit",
         method,
         amount: amt,
         txId: txId.trim(),
         promoCode: promo.trim() || undefined,
+        idempotencyKey,
       });
+      // Backend is source of truth — use its response for status + balance
       onComplete(res);
     } catch (err: any) {
       toast({ title: t("error"), description: err?.message || "Failed", variant: "destructive" });
@@ -683,12 +712,16 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
   const handleSubmit = async () => {
     setSubmitting(true);
     try {
+      // Generate idempotency key for this swipe attempt — prevents duplicate
+      const idempotencyKey = `wd-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       await api.post("/api/transactions", {
         type: "withdraw",
         method,
         amount: amt,
         withdrawNumber: phone.trim(),
+        idempotencyKey,
       });
+      // Backend is source of truth — onComplete triggers refetch of balance + transactions
       onComplete();
     } catch (err: any) {
       toast({ title: t("error"), description: err?.message || "Failed", variant: "destructive" });

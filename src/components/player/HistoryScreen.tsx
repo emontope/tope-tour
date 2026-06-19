@@ -10,7 +10,9 @@ import {
   MapPinIcon,
   CrownIcon,
   LockIcon,
+  CopyIcon,
 } from "@/components/icons";
+import { copyToClipboard } from "@/components/CopyField";
 
 const TAKA_PER_USD = 110;
 function fmtAmount(taka: number, showUSD: boolean) {
@@ -72,6 +74,8 @@ interface TxHistoryItem {
   promoCode: string | null;
   promoBonus: number;
   reason: string | null;
+  txId?: string | null;
+  withdrawNumber?: string | null;
 }
 
 export default function HistoryScreen() {
@@ -294,6 +298,7 @@ function TxHistoryRow({
 }) {
   const isDeposit = tx.type === "deposit" || tx.type === "redeem";
   const amount = Math.abs(tx.amount) + (tx.promoBonus || 0);
+  const refId = tx.txId || tx.withdrawNumber;
 
   let dotColor = "#B0B0B0";
   let statusLabel = tx.status;
@@ -314,6 +319,11 @@ function TxHistoryRow({
   else if (tx.type === "redeem") typeLabel = t("redeemCode");
   else if (tx.type === "subscription") typeLabel = "Subscription";
   else if (tx.type === "manual_adjust") typeLabel = "Adjust";
+
+  const handleCopyRef = async () => {
+    if (!refId) return;
+    await copyToClipboard(refId);
+  };
 
   return (
     <motion.div
@@ -341,6 +351,17 @@ function TxHistoryRow({
           <div className="mt-0.5 text-[10px] text-[var(--theme-subtext)]">
             {fmtDateTime(tx.createdAt, lang)}
           </div>
+          {refId && (
+            <button
+              type="button"
+              onClick={handleCopyRef}
+              className="mt-0.5 flex items-center gap-1 text-[10px] font-mono text-[var(--theme-subtext)] transition hover:text-[var(--neutral-accent)]"
+              title={t("copy")}
+            >
+              <CopyIcon size={9} />
+              {refId.length > 16 ? `${refId.slice(0, 16)}...` : refId}
+            </button>
+          )}
           {tx.reason && (
             <div className="mt-0.5 truncate text-[10px] text-[var(--theme-subtext)]">
               {tx.reason}
