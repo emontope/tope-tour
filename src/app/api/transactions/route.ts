@@ -80,11 +80,20 @@ export async function POST(req: Request) {
       return errorResponse("Type must be deposit or withdraw", 400);
     }
     const amt = Number(amount);
-    if (!amt || amt <= 0) {
+    if (!amt || amt <= 0 || !Number.isFinite(amt)) {
       return errorResponse("Invalid amount", 400);
     }
-    if (method && !["bKash", "Nagad"].includes(method)) {
+    // Method is required for both deposit and withdraw
+    if (!method || !["bKash", "Nagad"].includes(method)) {
       return errorResponse("Method must be bKash or Nagad", 400);
+    }
+    // Validate txId length for deposits (prevent empty/garbage submissions)
+    if (type === "deposit" && (!txId || String(txId).trim().length < 4)) {
+      return errorResponse("Transaction ID must be at least 4 characters", 400);
+    }
+    // Validate withdraw number
+    if (type === "withdraw" && (!withdrawNumber || String(withdrawNumber).trim().length < 6)) {
+      return errorResponse("Withdraw number must be at least 6 characters", 400);
     }
 
     const settings = await getSettings();

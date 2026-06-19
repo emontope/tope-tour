@@ -587,3 +587,23 @@ Stage Summary:
 - UX: "Room Access" button (blue) on joined matches with published rooms, "Locked" button (gray) when room not yet published, modal with copy buttons
 - Full flow tested: admin reveals room → player sees blue "Room Access" button → clicks → modal with credentials + copy + blur + countdown
 - Lint: 0 errors
+
+---
+Task ID: 12-profile
+Agent: full-stack-developer
+Task: Add copy fields + URL auto-apply to Profile/Register/Wallet
+
+Work Log:
+- Imported the existing reusable `CopyField` from `@/components/CopyField` into `ProfileScreen.tsx` and `RoomAccessModal.tsx`. Did NOT modify `CopyField.tsx` itself.
+- Task 1 (ProfileScreen referral dialog): Removed the manual `copied` state, the `handleCopy` clipboard fallback, and the standalone "Copy Code" Button in `ReferralContent`. Added `<CopyField label={t("referralCode")} value={data.referralCode} mono />` right below the large referral-code gradient card. Also added a per-user `<CopyField label={t("username")} value={u.username} mono />` inside each row of the referred users list (width-constrained `w-28 shrink-0`). Dropped the now-unused `CopyIcon` import (kept `CheckIcon` for ThemesDialog).
+- Task 2 (RoomAccessModal): Replaced all custom copy logic — `idCopied`, `passCopied`, `passwordRevealed` states, the inline `copyToClipboard` helper, the two manual copy buttons, and the manual blur/reveal UI — with two `CopyField` instances: `<CopyField label={t("roomId")} value={roomId} mono />` and `<CopyField label={t("roomPassword")} value={roomPassword} mono sensitive />`. Kept the 30-second auto-hide countdown and the security warning footer. Removed unused `CopyIcon`, `CheckIcon`, and `useToast` imports.
+- Task 3 (RegisterScreen): Added `useEffect` to imports, then a mount-only effect that reads `?ref=` from `window.location.search` and uppercases + sets `referralCode`. So a `?ref=REF-JOHN1` link pre-fills the referral field.
+- Task 4 (WalletScreen DepositDialog): Inside the existing `if (open) { ... }` reset effect, added a `?promo=` URL check after the regular `setPromo("")` reset so the auto-applied value wins. Upper-cases before setting.
+- Task 5 (ProfileScreen redeem success flow): Refactored `handleRedeem` in the parent component to return `{ success: boolean; reward?: number }` instead of `void`, and removed the `setRedeemOpen(false)` auto-close so the dialog stays open to show the success view. Updated `RedeemDialog`/`RedeemForm` prop types and added a `success` state inside `RedeemForm`. When success is set, the form renders a gradient success card (CheckIcon + "Success" + reward amount) followed by `<CopyField label={t("redeemCode")} value={success.code} mono />` and a "Done" button. Toast with reward amount still fires from `handleRedeem`. State resets automatically on next open because `DialogPortal` only renders children while `open` is true.
+- Ran `bun run lint` → exit 0, no errors.
+
+Stage Summary:
+- `src/components/player/ProfileScreen.tsx` (Tasks 1 + 5)
+- `src/components/player/RoomAccessModal.tsx` (Task 2)
+- `src/components/player/RegisterScreen.tsx` (Task 3)
+- `src/components/player/WalletScreen.tsx` (Task 4)

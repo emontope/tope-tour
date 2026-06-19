@@ -385,16 +385,42 @@
   animation: card-slide-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Wrong password shake */
+/* Wrong password shake — horizontal, 5 cycles, with red border highlight */
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-10px); }
-  40% { transform: translateX(10px); }
-  60% { transform: translateX(-10px); }
-  80% { transform: translateX(10px); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
+  20%, 40%, 60%, 80% { transform: translateX(8px); }
+}
+@keyframes shake-red-glow {
+  0%, 100% { transform: translateX(0); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); box-shadow: 0 0 16px 2px rgba(220, 38, 38, 0.4); }
+  20%, 40%, 60%, 80% { transform: translateX(8px); box-shadow: 0 0 16px 2px rgba(220, 38, 38, 0.4); }
 }
 .animate-shake {
-  animation: shake 0.4s ease-in-out;
+  animation: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+.animate-shake-error {
+  animation: shake-red-glow 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  border-color: rgba(220, 38, 38, 0.6) !important;
+}
+
+/* Swipe success — green glow pulse */
+@keyframes swipe-success-glow {
+  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+  50% { box-shadow: 0 0 24px 6px rgba(34, 197, 94, 0.5); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+.animate-success-glow {
+  animation: swipe-success-glow 0.6s ease-out;
+}
+/* Swipe fail — red glow pulse */
+@keyframes swipe-fail-glow {
+  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+  50% { box-shadow: 0 0 20px 4px rgba(220, 38, 38, 0.5); }
+  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+}
+.animate-fail-glow {
+  animation: swipe-fail-glow 0.5s ease-out;
 }
 
 /* Stats stagger (each child delayed) */

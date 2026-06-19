@@ -32,11 +32,11 @@ import {
   ArrowRightIcon,
   CrownIcon,
   GiftIcon,
-  CopyIcon,
 } from "@/components/icons";
 import { THEMES, canUseTheme, getThemeById } from "@/lib/themes";
 import type { ThemeId, Mail, Settings, ProStatus } from "@/lib/types";
 import SlideToVerify from "./SlideToVerify";
+import CopyField from "@/components/CopyField";
 
 const TAKA_PER_USD = 110;
 function fmtAmount(taka: number, showUSD: boolean) {
@@ -137,7 +137,9 @@ export default function ProfileScreen() {
     }
   };
 
-  const handleRedeem = async (code: string) => {
+  const handleRedeem = async (
+    code: string,
+  ): Promise<{ success: boolean; reward?: number }> => {
     try {
       const res: any = await api.post("/api/redeem-codes/redeem", { code });
       toast({
@@ -145,12 +147,13 @@ export default function ProfileScreen() {
         description: `${t("codeApplied")}${res.reward}`,
       });
       if (typeof res.balance === "number") updateBalance(res.balance);
-      setRedeemOpen(false);
+      return { success: true, reward: res.reward as number };
     } catch (err: any) {
       let msg = err?.message || t("codeInvalid");
       if (msg.includes("already")) msg = t("codeUsed");
       else if (msg.includes("expired")) msg = t("codeExpired");
       toast({ title: t("error"), description: msg, variant: "destructive" });
+      return { success: false };
     }
   };
 
@@ -634,7 +637,7 @@ function RedeemDialog({
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  onSubmit: (code: string) => Promise<void>;
+  onSubmit: (code: string) => Promise<{ success: boolean; reward?: number }>;
 }) {
   const t = useT();
   return (
@@ -646,7 +649,7 @@ function RedeemDialog({
             {t("redeemCode")}
           </DialogTitle>
         </DialogHeader>
-        <RedeemForm onSubmit={onSubmit} />
+        <RedeemForm onSubmit={onSubmit} onDone={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -654,19 +657,57 @@ function RedeemDialog({
 
 function RedeemForm({
   onSubmit,
+  onDone,
 }: {
-  onSubmit: (code: string) => Promise<void>;
+  onSubmit: (code: string) => Promise<{ success: boolean; reward?: number }>;
+  onDone: () => void;
 }) {
   const t = useT();
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState<{ code: string; reward: number } | null>(null);
 
   const handleApply = async () => {
     if (!code.trim() || loading) return;
     setLoading(true);
-    await onSubmit(code.trim());
+    const result = await onSubmit(code.trim());
+    if (result.success && typeof result.reward === "number") {
+      setSuccess({ code: code.trim(), reward: result.reward });
+    }
     setLoading(false);
   };
+
+  if (success) {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-2xl bg-gradient-to-br from-[#2563EB]/10 to-[#2563EB]/5 p-4 text-center">
+          <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-[#2563EB] text-white">
+            <CheckIcon size={20} />
+          </div>
+          <div className="text-sm font-bold text-[var(--neutral-text)]">
+            {t("success")}
+          </div>
+          <div className="mt-1 text-xs text-[var(--neutral-text-secondary)]">
+            {t("codeApplied")}{success.reward}
+          </div>
+        </div>
+
+        <CopyField
+          label={t("redeemCode")}
+          value={success.code}
+          mono
+        />
+
+        <Button
+          className="btn-glow w-full rounded-xl text-white"
+          style={{ background: "#2563EB" }}
+          onClick={onDone}
+        >
+          {t("done")}
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -1172,7 +1213,6 @@ function ReferralContent() {
   const language = useAppStore((s) => s.language);
   const [data, setData] = useState<ReferralData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [copied, setCopied] = useState(false);
 
   // Mount-only fetch — this component remounts each time the Dialog opens
   // because DialogPortal only renders its content while `open` is true.
@@ -1194,29 +1234,6 @@ function ReferralContent() {
     };
   }, []);
 
-  const handleCopy = async () => {
-    if (!data?.referralCode) return;
-    try {
-      if (navigator.clipboard) {
-        await navigator.clipboard.writeText(data.referralCode);
-      } else {
-        // Fallback for older browsers
-        const ta = document.createElement("textarea");
-        ta.value = data.referralCode;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-      }
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // ignore
-    }
-  };
-
   if (loading) {
     return (
       <div className="space-y-3">
@@ -1237,7 +1254,7 @@ function ReferralContent() {
 
   return (
     <div className="space-y-4">
-      {/* Referral code (large, copyable) */}
+      {/* Referral code (large, copyable via CopyField) */}
       <div className="rounded-2xl bg-gradient-to-br from-[#2563EB]/10 to-[#2563EB]/5 p-4 text-center">
         <div className="text-[10px] uppercase tracking-wider text-[var(--neutral-text-secondary)]">
           {t("referralCode")}
@@ -1248,23 +1265,14 @@ function ReferralContent() {
         >
           {data.referralCode}
         </div>
-        <Button
-          onClick={handleCopy}
-          className="mt-3 w-full rounded-xl bg-[#2563EB] text-white hover:bg-[#1e40af]"
-        >
-          {copied ? (
-            <>
-              <CheckIcon size={14} />
-              {t("copied")}
-            </>
-          ) : (
-            <>
-              <CopyIcon size={14} />
-              {t("copyCode")}
-            </>
-          )}
-        </Button>
       </div>
+
+      {/* Copyable referral code field */}
+      <CopyField
+        label={t("referralCode")}
+        value={data.referralCode}
+        mono
+      />
 
       {/* Referral count */}
       <div className="glass rounded-2xl p-4 text-center">
@@ -1310,6 +1318,13 @@ function ReferralContent() {
                   <div className="truncate text-[11px] text-[var(--neutral-text-secondary)]">
                     @{u.username} · {fmtDate(u.joinedDate, language)}
                   </div>
+                </div>
+                <div className="w-28 shrink-0">
+                  <CopyField
+                    label={t("username")}
+                    value={u.username}
+                    mono
+                  />
                 </div>
               </div>
             ))}

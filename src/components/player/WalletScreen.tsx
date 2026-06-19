@@ -57,6 +57,8 @@ interface TxRow {
   createdAt: string;
   promoCode: string | null;
   promoBonus: number;
+  txId?: string | null;
+  withdrawNumber?: string | null;
 }
 
 export default function WalletScreen() {
@@ -223,12 +225,24 @@ export default function WalletScreen() {
 
 function TxRowItem({ tx, showUSD }: { tx: TxRow; showUSD: boolean }) {
   const t = useT();
+  const { toast } = useToast();
   const isDeposit = tx.type === "deposit" || tx.type === "redeem";
   const isApproved = tx.status === "approved";
   const isPending = tx.status === "pending";
   const isRejected = tx.status === "rejected";
 
   const amount = Math.abs(tx.amount) + (tx.promoBonus || 0);
+  const refId = tx.txId || tx.withdrawNumber;
+
+  const handleCopyRef = async () => {
+    if (!refId) return;
+    try {
+      await navigator.clipboard.writeText(refId);
+      toast({ title: t("success"), description: t("copiedToClipboard") });
+    } catch {
+      // ignore
+    }
+  };
 
   return (
     <div className="flex items-center justify-between border-b border-black/5 px-4 py-3 last:border-b-0">
@@ -258,6 +272,17 @@ function TxRowItem({ tx, showUSD }: { tx: TxRow; showUSD: boolean }) {
             {fmtDate(tx.createdAt, useAppStore.getState().language)}
             {tx.method ? ` · ${tx.method}` : ""}
           </div>
+          {refId && (
+            <button
+              type="button"
+              onClick={handleCopyRef}
+              className="mt-0.5 flex items-center gap-1 text-[10px] font-mono text-[var(--neutral-text-tertiary)] transition hover:text-[var(--neutral-accent)]"
+              title={t("copy")}
+            >
+              <CopyIcon size={9} />
+              {refId.length > 16 ? `${refId.slice(0, 16)}...` : refId}
+            </button>
+          )}
         </div>
       </div>
       <div className="text-right">
@@ -296,6 +321,7 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
   const [submitting, setSubmitting] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [copied, setCopied] = useState(false);
+  const [shake, setShake] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -307,6 +333,16 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
       setTxId("");
       setSubmitting(false);
       setCopied(false);
+      setShake(false);
+
+      // Auto-apply promo code from URL (?promo=SUMMER50)
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        const promo = params.get("promo");
+        if (promo) {
+          setPromo(promo.toUpperCase());
+        }
+      }
     }
   }, [open]);
 
@@ -327,19 +363,27 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
     }
   };
 
-  const handleSubmit = async () => {
+  // Validation function called by SlideToVerify before allowing swipe completion
+  const validateDeposit = () => {
     if (!method) {
-      toast({ title: t("error"), description: t("depositFlow.selectMethod"), variant: "destructive" });
-      return;
+      return { valid: false, message: t("depositFlow.selectMethod") };
     }
     if (amt < minDeposit) {
-      toast({ title: t("error"), description: t("depositFlow.minDeposit"), variant: "destructive" });
-      return;
+      return { valid: false, message: t("depositFlow.minDeposit") };
     }
-    if (!txId.trim()) {
-      toast({ title: t("error"), description: t("depositFlow.invalidTxId"), variant: "destructive" });
-      return;
+    if (!txId.trim() || txId.trim().length < 4) {
+      return { valid: false, message: t("depositFlow.invalidTxId") };
     }
+    return { valid: true };
+  };
+
+  const handleValidationFail = (message: string) => {
+    setShake(true);
+    setTimeout(() => setShake(false), 600);
+    toast({ title: t("error"), description: message, variant: "destructive" });
+  };
+
+  const handleSubmit = async () => {
     setSubmitting(true);
     try {
       const res = await api.post("/api/transactions", {
@@ -352,6 +396,8 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
       onComplete(res);
     } catch (err: any) {
       toast({ title: t("error"), description: err?.message || "Failed", variant: "destructive" });
+      setShake(true);
+      setTimeout(() => setShake(false), 600);
     } finally {
       setSubmitting(false);
     }
@@ -512,11 +558,16 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
           )}
 
           {step === 5 && (
-            <div className="space-y-4">
+            <div className={`space-y-4 ${shake ? "animate-shake-error" : ""}`}>
               <p className="text-center text-sm font-medium text-[var(--neutral-text)]">
                 {t("depositFlow.step5")}
               </p>
-              <SlideToVerify onComplete={handleSubmit} disabled={submitting} />
+              <SlideToVerify
+                onComplete={handleSubmit}
+                disabled={submitting}
+                validate={validateDeposit}
+                onValidationFail={handleValidationFail}
+              />
               {submitting && (
                 <p className="text-center text-xs text-[var(--neutral-text-secondary)]">
                   <RefreshIcon size={12} className="mr-1 inline animate-spin" />
@@ -574,6 +625,7 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
   const [submitting, setSubmitting] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [copied, setCopied] = useState(false);
+  const [shake, setShake] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -584,6 +636,7 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
       setPhone("");
       setSubmitting(false);
       setCopied(false);
+      setShake(false);
     }
   }, [open]);
 
@@ -604,23 +657,30 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
     }
   };
 
-  const handleSubmit = async () => {
+  // Validation function called by SlideToVerify before allowing swipe completion
+  const validateWithdraw = () => {
     if (!method) {
-      toast({ title: t("error"), description: t("depositFlow.selectMethod"), variant: "destructive" });
-      return;
+      return { valid: false, message: t("depositFlow.selectMethod") };
     }
     if (amt < minWithdraw) {
-      toast({ title: t("error"), description: t("withdrawFlow.minWithdraw"), variant: "destructive" });
-      return;
+      return { valid: false, message: t("withdrawFlow.minWithdraw") };
     }
-    if (!phone.trim()) {
-      toast({ title: t("error"), description: t("withdrawFlow.enterPhone"), variant: "destructive" });
-      return;
+    if (!phone.trim() || phone.trim().length < 6) {
+      return { valid: false, message: t("withdrawFlow.enterPhone") };
     }
     if ((user?.balance ?? 0) < amt) {
-      toast({ title: t("error"), description: t("insufficientBalance"), variant: "destructive" });
-      return;
+      return { valid: false, message: t("insufficientBalance") };
     }
+    return { valid: true };
+  };
+
+  const handleValidationFail = (message: string) => {
+    setShake(true);
+    setTimeout(() => setShake(false), 600);
+    toast({ title: t("error"), description: message, variant: "destructive" });
+  };
+
+  const handleSubmit = async () => {
     setSubmitting(true);
     try {
       await api.post("/api/transactions", {
@@ -632,6 +692,8 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
       onComplete();
     } catch (err: any) {
       toast({ title: t("error"), description: err?.message || "Failed", variant: "destructive" });
+      setShake(true);
+      setTimeout(() => setShake(false), 600);
     } finally {
       setSubmitting(false);
     }
@@ -764,7 +826,7 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
           )}
 
           {step === 4 && (
-            <div className="space-y-4">
+            <div className={`space-y-4 ${shake ? "animate-shake-error" : ""}`}>
               <p className="text-center text-sm font-medium text-[var(--neutral-text)]">
                 {t("depositFlow.step5")}
               </p>
@@ -773,7 +835,12 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
                 <span> · Method: <span className="font-bold text-[var(--neutral-text)]">{method}</span></span>
                 <span> · Phone: <span className="font-bold text-[var(--neutral-text)]">{phone}</span></span>
               </div>
-              <SlideToVerify onComplete={handleSubmit} disabled={submitting} />
+              <SlideToVerify
+                onComplete={handleSubmit}
+                disabled={submitting}
+                validate={validateWithdraw}
+                onValidationFail={handleValidationFail}
+              />
               {submitting && (
                 <p className="text-center text-xs text-[var(--neutral-text-secondary)]">
                   <RefreshIcon size={12} className="mr-1 inline animate-spin" />

@@ -9,8 +9,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { useT } from "@/lib/store";
-import { useToast } from "@/hooks/use-toast";
-import { LockIcon, CopyIcon, CheckIcon, ClockIcon } from "@/components/icons";
+import { LockIcon, ClockIcon } from "@/components/icons";
+import CopyField from "@/components/CopyField";
 
 interface RoomAccessModalProps {
   open: boolean;
@@ -30,10 +30,6 @@ export default function RoomAccessModal({
   roomRevealed,
 }: RoomAccessModalProps) {
   const t = useT();
-  const { toast } = useToast();
-  const [idCopied, setIdCopied] = useState(false);
-  const [passCopied, setPassCopied] = useState(false);
-  const [passwordRevealed, setPasswordRevealed] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(30);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -41,8 +37,8 @@ export default function RoomAccessModal({
   useEffect(() => {
     if (!open) return;
 
-    // Reset reveal state via a remount key trick: the parent controls `open`,
-    // and we reset transient state here only on first open tick.
+    // Reset transient state on open. CopyField manages its own copied/revealed
+    // state internally, so we only need to track the countdown here.
     const startTime = Date.now();
 
     timerRef.current = setInterval(() => {
@@ -57,36 +53,9 @@ export default function RoomAccessModal({
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
-      // Reset transient state on close
-      setPasswordRevealed(false);
-      setIdCopied(false);
-      setPassCopied(false);
       setSecondsLeft(30);
     };
   }, [open, onOpenChange]);
-
-  const copyToClipboard = async (text: string, type: "id" | "pass") => {
-    try {
-      await navigator.clipboard.writeText(text);
-      if (type === "id") {
-        setIdCopied(true);
-        setTimeout(() => setIdCopied(false), 2000);
-      } else {
-        setPassCopied(true);
-        setTimeout(() => setPassCopied(false), 2000);
-      }
-      toast({
-        title: t("success"),
-        description: t("copiedToClipboard"),
-      });
-    } catch {
-      toast({
-        title: t("error"),
-        description: "Copy failed",
-        variant: "destructive",
-      });
-    }
-  };
 
   // Room not published state
   const roomAvailable = roomRevealed && roomId;
@@ -114,61 +83,20 @@ export default function RoomAccessModal({
               </span>
             </div>
 
-            {/* Room ID */}
-            <div className="rounded-xl border border-[var(--neutral-border)] bg-[var(--neutral-bg-secondary)] p-3">
-              <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
-                {t("roomId")}
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-mono text-base font-bold text-[var(--neutral-text)]">
-                  {roomId}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(roomId!, "id")}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--neutral-accent)] text-white transition hover:opacity-80"
-                  aria-label={t("copy")}
-                >
-                  {idCopied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
-                </button>
-              </div>
-            </div>
+            {/* Room ID (copyable via CopyField) */}
+            <CopyField
+              label={t("roomId")}
+              value={roomId}
+              mono
+            />
 
-            {/* Room Password (blurred until click) */}
-            <div className="rounded-xl border border-[var(--neutral-border)] bg-[var(--neutral-bg-secondary)] p-3">
-              <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
-                {t("roomPassword")}
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className="cursor-pointer truncate font-mono text-base font-bold text-[var(--neutral-text)] transition select-none"
-                  onClick={() => setPasswordRevealed(!passwordRevealed)}
-                  style={{
-                    filter: passwordRevealed ? "none" : "blur(6px)",
-                  }}
-                  title={passwordRevealed ? t("hide") : t("reveal")}
-                >
-                  {roomPassword || "—"}
-                </span>
-                <div className="flex shrink-0 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setPasswordRevealed(!passwordRevealed)}
-                    className="flex h-8 items-center justify-center rounded-lg border border-[var(--neutral-border-strong)] px-2 text-[10px] font-bold text-[var(--neutral-text-secondary)] transition hover:bg-[var(--neutral-bg-tertiary)]"
-                  >
-                    {passwordRevealed ? t("hide") : t("reveal")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => copyToClipboard(roomPassword || "", "pass")}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--neutral-accent)] text-white transition hover:opacity-80"
-                    aria-label={t("copy")}
-                  >
-                    {passCopied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
-                  </button>
-                </div>
-              </div>
-            </div>
+            {/* Room Password (sensitive — blurred until revealed, copyable via CopyField) */}
+            <CopyField
+              label={t("roomPassword")}
+              value={roomPassword}
+              mono
+              sensitive
+            />
 
             <p className="text-center text-[10px] text-[var(--neutral-text-tertiary)]">
               {t("roomAccessWarning")}

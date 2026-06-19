@@ -1,0 +1,1327 @@
+     1→     1→"use client";
+     2→     2→
+     3→     3→import { useCallback, useEffect, useState } from "react";
+     4→     4→import { motion } from "framer-motion";
+     5→     5→import { useAppStore, useT } from "@/lib/store";
+     6→     6→import { api, formatTaka, formatUSD } from "@/lib/api";
+     7→     7→import { useToast } from "@/hooks/use-toast";
+     8→     8→import { Skeleton } from "@/components/ui/skeleton";
+     9→     9→import { Switch } from "@/components/ui/switch";
+    10→    10→import { Input } from "@/components/ui/input";
+    11→    11→import { Button } from "@/components/ui/button";
+    12→    12→import {
+    13→    13→  Dialog,
+    14→    14→  DialogContent,
+    15→    15→  DialogHeader,
+    16→    16→  DialogTitle,
+    17→    17→  DialogDescription,
+    18→    18→  DialogFooter,
+    19→    19→} from "@/components/ui/dialog";
+    20→    20→import {
+    21→    21→  TicketIcon,
+    22→    22→  PaletteIcon,
+    23→    23→  MailIcon,
+    24→    24→  GlobeIcon,
+    25→    25→  CloudIcon,
+    26→    26→  LogoutIcon,
+    27→    27→  MoonIcon,
+    28→    28→  SunIcon,
+    29→    29→  RefreshIcon,
+    30→    30→  CheckIcon,
+    31→    31→  LockIcon,
+    32→    32→  ArrowRightIcon,
+    33→    33→  CrownIcon,
+    34→    34→  GiftIcon,
+    35→    35→  CopyIcon,
+    36→    36→} from "@/components/icons";
+    37→    37→import { THEMES, canUseTheme, getThemeById } from "@/lib/themes";
+    38→    38→import type { ThemeId, Mail, Settings, ProStatus } from "@/lib/types";
+    39→    39→import SlideToVerify from "./SlideToVerify";
+    40→    40→
+    41→    41→const TAKA_PER_USD = 110;
+    42→    42→function fmtAmount(taka: number, showUSD: boolean) {
+    43→    43→  return showUSD ? formatUSD(taka / TAKA_PER_USD) : formatTaka(taka);
+    44→    44→}
+    45→    45→
+    46→    46→function getInitials(name: string): string {
+    47→    47→  if (!name) return "?";
+    48→    48→  const parts = name.trim().split(/\s+/);
+    49→    49→  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    50→    50→  return (parts[0][0] + parts[1][0]).toUpperCase();
+    51→    51→}
+    52→    52→
+    53→    53→function fmtDate(iso: string, lang: string) {
+    54→    54→  try {
+    55→    55→    const d = new Date(iso);
+    56→    56→    return d.toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", {
+    57→    57→      day: "2-digit",
+    58→    58→      month: "short",
+    59→    59→      year: "numeric",
+    60→    60→    });
+    61→    61→  } catch {
+    62→    62→    return iso;
+    63→    63→  }
+    64→    64→}
+    65→    65→
+    66→    66→function fmtDateTime(iso: string, lang: string) {
+    67→    67→  try {
+    68→    68→    const d = new Date(iso);
+    69→    69→    return d.toLocaleString(lang === "bn" ? "bn-BD" : "en-GB", {
+    70→    70→      day: "2-digit",
+    71→    71→      month: "short",
+    72→    72→      hour: "2-digit",
+    73→    73→      minute: "2-digit",
+    74→    74→    });
+    75→    75→  } catch {
+    76→    76→    return iso;
+    77→    77→  }
+    78→    78→}
+    79→    79→
+    80→    80→export default function ProfileScreen() {
+    81→    81→  const t = useT();
+    82→    82→  const { toast } = useToast();
+    83→    83→  const user = useAppStore((s) => s.user);
+    84→    84→  const language = useAppStore((s) => s.language);
+    85→    85→  const showUSD = useAppStore((s) => s.showUSD);
+    86→    86→  const theme = useAppStore((s) => s.theme);
+    87→    87→  const darkMode = useAppStore((s) => s.darkMode);
+    88→    88→  const setLanguage = useAppStore((s) => s.setLanguage);
+    89→    89→  const setTheme = useAppStore((s) => s.setTheme);
+    90→    90→  const setDarkMode = useAppStore((s) => s.setDarkMode);
+    91→    91→  const setThemeApplying = useAppStore((s) => s.setThemeApplying);
+    92→    92→  const patchUser = useAppStore((s) => s.patchUser);
+    93→    93→  const updateBalance = useAppStore((s) => s.updateBalance);
+    94→    94→  const logout = useAppStore((s) => s.logout);
+    95→    95→
+    96→    96→  const [redeemOpen, setRedeemOpen] = useState(false);
+    97→    97→  const [themesOpen, setThemesOpen] = useState(false);
+    98→    98→  const [mailOpen, setMailOpen] = useState(false);
+    99→    99→  const [referralOpen, setReferralOpen] = useState(false);
+   100→   100→  const [logoutOpen, setLogoutOpen] = useState(false);
+   101→   101→  const [upgradeOpen, setUpgradeOpen] = useState(false);
+   102→   102→  const [upgradePlan, setUpgradePlan] = useState<"pro" | "max">("pro");
+   103→   103→
+   104→   104→  const [settings, setSettings] = useState<Settings | null>(null);
+   105→   105→  useEffect(() => {
+   106→   106→    api.get("/api/settings").then((s: any) => setSettings(s)).catch(() => {});
+   107→   107→  }, []);
+   108→   108→
+   109→   109→  const isProOrMax =
+   110→   110→    user?.proStatus === "pro" || user?.proStatus === "max";
+   111→   111→  const currentThemeMeta = getThemeById(theme);
+   112→   112→  const darkModeAllowed = currentThemeMeta?.darkModeOnly !== true || theme === "default";
+   113→   113→
+   114→   114→  const handleSetLanguage = async (lang: "en" | "bn") => {
+   115→   115→    setLanguage(lang);
+   116→   116→    try {
+   117→   117→      await api.patch("/api/users/profile", { language: lang });
+   118→   118→    } catch {
+   119→   119→      // ignore
+   120→   120→    }
+   121→   121→  };
+   122→   122→
+   123→   123→  const handleSetDarkMode = async (dark: boolean) => {
+   124→   124→    if (!darkModeAllowed) {
+   125→   125→      toast({
+   126→   126→        title: t("error"),
+   127→   127→        description: "Dark mode toggle only available for default theme",
+   128→   128→        variant: "destructive",
+   129→   129→      });
+   130→   130→      return;
+   131→   131→    }
+   132→   132→    setDarkMode(dark);
+   133→   133→    try {
+   134→   134→      await api.patch("/api/users/profile", { darkMode: dark });
+   135→   135→    } catch {
+   136→   136→      // ignore
+   137→   137→    }
+   138→   138→  };
+   139→   139→
+   140→   140→  const handleRedeem = async (code: string) => {
+   141→   141→    try {
+   142→   142→      const res: any = await api.post("/api/redeem-codes/redeem", { code });
+   143→   143→      toast({
+   144→   144→        title: t("success"),
+   145→   145→        description: `${t("codeApplied")}${res.reward}`,
+   146→   146→      });
+   147→   147→      if (typeof res.balance === "number") updateBalance(res.balance);
+   148→   148→      setRedeemOpen(false);
+   149→   149→    } catch (err: any) {
+   150→   150→      let msg = err?.message || t("codeInvalid");
+   151→   151→      if (msg.includes("already")) msg = t("codeUsed");
+   152→   152→      else if (msg.includes("expired")) msg = t("codeExpired");
+   153→   153→      toast({ title: t("error"), description: msg, variant: "destructive" });
+   154→   154→    }
+   155→   155→  };
+   156→   156→
+   157→   157→  const handleApplyTheme = async (themeId: ThemeId) => {
+   158→   158→    const meta = getThemeById(themeId);
+   159→   159→    if (!meta) return;
+   160→   160→    if (!canUseTheme(meta, user?.proStatus || "free")) {
+   161→   161→      setUpgradePlan(meta.requires === "max" ? "max" : "pro");
+   162→   162→      setUpgradeOpen(true);
+   163→   163→      return;
+   164→   164→    }
+   165→   165→    setThemesOpen(false);
+   166→   166→    setThemeApplying(themeId);
+   167→   167→    setTimeout(async () => {
+   168→   168→      setThemeApplying(null);
+   169→   169→      setTheme(themeId);
+   170→   170→      // If theme is dark-mode-only, force dark mode on
+   171→   171→      if (meta.darkModeOnly && !darkMode) {
+   172→   172→        setDarkMode(true);
+   173→   173→      }
+   174→   174→      try {
+   175→   175→        await api.patch("/api/users/profile", {
+   176→   176→          theme: themeId,
+   177→   177→          darkMode: meta.darkModeOnly ? true : darkMode,
+   178→   178→        });
+   179→   179→        patchUser({ theme: themeId });
+   180→   180→      } catch {
+   181→   181→        // ignore
+   182→   182→      }
+   183→   183→    }, 5000);
+   184→   184→  };
+   185→   185→
+   186→   186→  const handleUpgradeClick = (plan: "pro" | "max") => {
+   187→   187→    setUpgradePlan(plan);
+   188→   188→    setUpgradeOpen(true);
+   189→   189→  };
+   190→   190→
+   191→   191→  const handleLogout = async () => {
+   192→   192→    try {
+   193→   193→      await api.post("/api/auth/logout");
+   194→   194→    } catch {
+   195→   195→      // ignore
+   196→   196→    }
+   197→   197→    logout();
+   198→   198→    setLogoutOpen(false);
+   199→   199→  };
+   200→   200→
+   201→   201→  return (
+   202→   202→    <div className="px-4 pb-28 pt-4">
+   203→   203→      {/* Header card — neutral, not themed */}
+   204→   204→      <motion.div
+   205→   205→        initial={{ opacity: 0, y: -10 }}
+   206→   206→        animate={{ opacity: 1, y: 0 }}
+   207→   207→        className="glass-neutral mb-5 rounded-2xl p-5"
+   208→   208→      >
+   209→   209→        <div className="flex items-center gap-4">
+   210→   210→          <div
+   211→   211→            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-xl font-bold text-white shadow-lg"
+   212→   212→            style={{ background: "#2563EB" }}
+   213→   213→          >
+   214→   214→            {user?.avatarUrl ? (
+   215→   215→              <img
+   216→   216→                src={user.avatarUrl}
+   217→   217→                alt={user.name}
+   218→   218→                className="h-full w-full rounded-full object-cover"
+   219→   219→              />
+   220→   220→            ) : (
+   221→   221→              getInitials(user?.name || "P")
+   222→   222→            )}
+   223→   223→          </div>
+   224→   224→          <div className="min-w-0 flex-1">
+   225→   225→            <div className="flex items-center gap-1.5">
+   226→   226→              <h2 className="truncate text-lg font-black text-[var(--neutral-text)]">
+   227→   227→                {user?.name}
+   228→   228→              </h2>
+   229→   229→              {user?.proStatus === "pro" && (
+   230→   230→                <span
+   231→   231→                  className="badge-glow rounded px-1.5 py-0.5 text-[9px] font-black text-white"
+   232→   232→                  style={{ background: "#2563EB" }}
+   233→   233→                >
+   234→   234→                  PRO
+   235→   235→                </span>
+   236→   236→              )}
+   237→   237→              {user?.proStatus === "max" && (
+   238→   238→                <span className="badge-max rounded bg-gradient-to-r from-amber-400 to-yellow-500 px-1.5 py-0.5 text-[9px] font-black text-black">
+   239→   239→                  MAX
+   240→   240→                </span>
+   241→   241→              )}
+   242→   242→            </div>
+   243→   243→            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--neutral-text-secondary)]">
+   244→   244→              <span>
+   245→   245→                @{user?.username} · {user?.ttid}
+   246→   246→              </span>
+   247→   247→              {user?.referralCode && (
+   248→   248→                <span
+   249→   249→                  className="inline-flex items-center gap-1 rounded-full bg-[#2563EB]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#2563EB]"
+   250→   250→                  title={t("referralCode")}
+   251→   251→                >
+   252→   252→                  <GiftIcon size={10} />
+   253→   253→                  {user.referralCode}
+   254→   254→                </span>
+   255→   255→              )}
+   256→   256→            </div>
+   257→   257→          </div>
+   258→   258→        </div>
+   259→   259→
+   260→   260→        {/* Stats row */}
+   261→   261→        <div className="mt-4 grid grid-cols-3 gap-2">
+   262→   262→          <StatBox
+   263→   263→            label={t("balance")}
+   264→   264→            value={fmtAmount(user?.balance ?? 0, showUSD)}
+   265→   265→          />
+   266→   266→          <StatBox label={t("totalMatches")} value={`${user?.totalMatches ?? 0}`} />
+   267→   267→          <StatBox
+   268→   268→            label={t("currentPlan")}
+   269→   269→            value={user?.proStatus?.toUpperCase() || "FREE"}
+   270→   270→            accent={
+   271→   271→              user?.proStatus === "max"
+   272→   272→                ? "#F59E0B"
+   273→   273→                : user?.proStatus === "pro"
+   274→   274→                  ? "#2563EB"
+   275→   275→                  : "#9CA3AF"
+   276→   276→            }
+   277→   277→          />
+   278→   278→        </div>
+   279→   279→
+   280→   280→        {isProOrMax && user?.proExpiry && (
+   281→   281→          <div className="mt-3 text-center text-[10px] text-[var(--neutral-text-secondary)]">
+   282→   282→            {t("expiresOn")}: {fmtDate(user.proExpiry, language)}
+   283→   283→          </div>
+   284→   284→        )}
+   285→   285→      </motion.div>
+   286→   286→
+   287→   287→      {/* Subscription upgrade (free users only) */}
+   288→   288→      {!isProOrMax && (
+   289→   289→        <motion.div
+   290→   290→          initial={{ opacity: 0, y: 10 }}
+   291→   291→          animate={{ opacity: 1, y: 0 }}
+   292→   292→          className="mb-5"
+   293→   293→        >
+   294→   294→          <h3 className="mb-2 text-sm font-bold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
+   295→   295→            {t("subscriptionPlans")}
+   296→   296→          </h3>
+   297→   297→          <div className="grid grid-cols-2 gap-3">
+   298→   298→            <UpgradeCard
+   299→   299→              plan="pro"
+   300→   300→              price={settings?.proPrice ?? 500}
+   301→   301→              showUSD={showUSD}
+   302→   302→              onUpgrade={() => handleUpgradeClick("pro")}
+   303→   303→              t={t}
+   304→   304→            />
+   305→   305→            <UpgradeCard
+   306→   306→              plan="max"
+   307→   307→              price={settings?.maxPrice ?? 1000}
+   308→   308→              showUSD={showUSD}
+   309→   309→              onUpgrade={() => handleUpgradeClick("max")}
+   310→   310→              t={t}
+   311→   311→            />
+   312→   312→          </div>
+   313→   313→        </motion.div>
+   314→   314→      )}
+   315→   315→
+   316→   316→      {/* Menu items */}
+   317→   317→      <div className="space-y-2">
+   318→   318→        <MenuItem
+   319→   319→          Icon={TicketIcon}
+   320→   320→          label={t("redeemCode")}
+   321→   321→          onClick={() => setRedeemOpen(true)}
+   322→   322→          accent="#2563EB"
+   323→   323→        />
+   324→   324→        <MenuItem
+   325→   325→          Icon={GiftIcon}
+   326→   326→          label={t("referralCode")}
+   327→   327→          onClick={() => setReferralOpen(true)}
+   328→   328→          accent="#2563EB"
+   329→   329→          rightLabel={user?.referralCode}
+   330→   330→        />
+   331→   331→        <MenuItem
+   332→   332→          Icon={PaletteIcon}
+   333→   333→          label={t("themes")}
+   334→   334→          onClick={() => setThemesOpen(true)}
+   335→   335→          accent={currentThemeMeta?.colors.primary}
+   336→   336→          rightLabel={
+   337→   337→            language === "bn"
+   338→   338→              ? currentThemeMeta?.nameBn
+   339→   339→              : currentThemeMeta?.name
+   340→   340→          }
+   341→   341→        />
+   342→   342→        {isProOrMax && (
+   343→   343→          <MenuItem
+   344→   344→            Icon={MailIcon}
+   345→   345→            label={t("mail")}
+   346→   346→            onClick={() => setMailOpen(true)}
+   347→   347→            accent="#0B0D55"
+   348→   348→          />
+   349→   349→        )}
+   350→   350→        <MenuItem
+   351→   351→          Icon={darkMode ? MoonIcon : SunIcon}
+   352→   352→          label={t("darkMode")}
+   353→   353→          accent="#2563EB"
+   354→   354→          rightElement={
+   355→   355→            <Switch
+   356→   356→              checked={darkMode}
+   357→   357→              onCheckedChange={handleSetDarkMode}
+   358→   358→              disabled={!darkModeAllowed}
+   359→   359→              aria-label={t("darkMode")}
+   360→   360→            />
+   361→   361→          }
+   362→   362→        />
+   363→   363→        <MenuItem
+   364→   364→          Icon={GlobeIcon}
+   365→   365→          label={t("language")}
+   366→   366→          accent="#2563EB"
+   367→   367→          rightElement={
+   368→   368→            <div className="flex gap-1">
+   369→   369→              <button
+   370→   370→                type="button"
+   371→   371→                onClick={() => handleSetLanguage("bn")}
+   372→   372→                className={`rounded-md px-2 py-1 text-xs font-bold ${
+   373→   373→                  language === "bn"
+   374→   374→                    ? "bg-[#2563EB] text-white"
+   375→   375→                    : "text-[var(--neutral-text-secondary)]"
+   376→   376→                }`}
+   377→   377→              >
+   378→   378→                বাংলা
+   379→   379→              </button>
+   380→   380→              <button
+   381→   381→                type="button"
+   382→   382→                onClick={() => handleSetLanguage("en")}
+   383→   383→                className={`rounded-md px-2 py-1 text-xs font-bold ${
+   384→   384→                  language === "en"
+   385→   385→                    ? "bg-[#2563EB] text-white"
+   386→   386→                    : "text-[var(--neutral-text-secondary)]"
+   387→   387→                }`}
+   388→   388→              >
+   389→   389→                English
+   390→   390→              </button>
+   391→   391→            </div>
+   392→   392→          }
+   393→   393→        />
+   394→   394→        <MenuItem
+   395→   395→          Icon={CloudIcon}
+   396→   396→          label={t("helpSupport")}
+   397→   397→          onClick={() => {
+   398→   398→            if (settings?.telegramUrl) {
+   399→   399→              window.open(settings.telegramUrl, "_blank");
+   400→   400→            } else {
+   401→   401→              toast({ title: t("error"), description: "No support link available", variant: "destructive" });
+   402→   402→            }
+   403→   403→          }}
+   404→   404→          accent="#0B0D55"
+   405→   405→        />
+   406→   406→        <MenuItem
+   407→   407→          Icon={LogoutIcon}
+   408→   408→          label={t("signOut")}
+   409→   409→          onClick={() => setLogoutOpen(true)}
+   410→   410→          accent="#DC2626"
+   411→   411→          isDanger
+   412→   412→        />
+   413→   413→      </div>
+   414→   414→
+   415→   415→      {/* App version footer */}
+   416→   416→      <p className="mt-6 text-center text-[10px] text-[var(--neutral-text-secondary)]">
+   417→   417→        TOPE TOUR v1.0 · {user?.ttid}
+   418→   418→      </p>
+   419→   419→
+   420→   420→      {/* Redeem dialog */}
+   421→   421→      <RedeemDialog
+   422→   422→        open={redeemOpen}
+   423→   423→        onOpenChange={setRedeemOpen}
+   424→   424→        onSubmit={handleRedeem}
+   425→   425→      />
+   426→   426→
+   427→   427→      {/* Themes dialog */}
+   428→   428→      <ThemesDialog
+   429→   429→        open={themesOpen}
+   430→   430→        onOpenChange={setThemesOpen}
+   431→   431→        currentTheme={theme}
+   432→   432→        proStatus={user?.proStatus || "free"}
+   433→   433→        onApply={handleApplyTheme}
+   434→   434→      />
+   435→   435→
+   436→   436→      {/* Mail dialog */}
+   437→   437→      <MailDialog open={mailOpen} onOpenChange={setMailOpen} />
+   438→   438→
+   439→   439→      {/* Referral dialog */}
+   440→   440→      <ReferralDialog open={referralOpen} onOpenChange={setReferralOpen} />
+   441→   441→
+   442→   442→      {/* Upgrade dialog (subscription) */}
+   443→   443→      <UpgradeDialog
+   444→   444→        open={upgradeOpen}
+   445→   445→        onOpenChange={setUpgradeOpen}
+   446→   446→        plan={upgradePlan}
+   447→   447→        onSuccess={() => {
+   448→   448→          // Refresh user via /api/auth/me
+   449→   449→          api.get("/api/auth/me").then((res: any) => {
+   450→   450→            if (res?.user) patchUser(res.user);
+   451→   451→          });
+   452→   452→        }}
+   453→   453→      />
+   454→   454→
+   455→   455→      {/* Logout confirm */}
+   456→   456→      <Dialog open={logoutOpen} onOpenChange={setLogoutOpen}>
+   457→   457→        <DialogContent className="glass-strong max-w-sm rounded-3xl">
+   458→   458→          <DialogHeader>
+   459→   459→            <DialogTitle className="text-center text-lg font-black" style={{ color: "var(--neutral-text)" }}>
+   460→   460→              {t("signOut")}
+   461→   461→            </DialogTitle>
+   462→   462→            <DialogDescription className="text-center text-sm">
+   463→   463→              Are you sure you want to log out?
+   464→   464→            </DialogDescription>
+   465→   465→          </DialogHeader>
+   466→   466→          <DialogFooter className="flex-row gap-2">
+   467→   467→            <Button
+   468→   468→              variant="outline"
+   469→   469→              className="flex-1 rounded-xl"
+   470→   470→              onClick={() => setLogoutOpen(false)}
+   471→   471→            >
+   472→   472→              {t("cancel")}
+   473→   473→            </Button>
+   474→   474→            <Button
+   475→   475→              className="flex-1 rounded-xl bg-red-600 text-white hover:bg-red-700"
+   476→   476→              onClick={handleLogout}
+   477→   477→            >
+   478→   478→              {t("signOut")}
+   479→   479→            </Button>
+   480→   480→          </DialogFooter>
+   481→   481→        </DialogContent>
+   482→   482→      </Dialog>
+   483→   483→    </div>
+   484→   484→  );
+   485→   485→}
+   486→   486→
+   487→   487→/* ---------- Sub-components ---------- */
+   488→   488→
+   489→   489→function StatBox({
+   490→   490→  label,
+   491→   491→  value,
+   492→   492→  accent,
+   493→   493→}: {
+   494→   494→  label: string;
+   495→   495→  value: string;
+   496→   496→  accent?: string;
+   497→   497→}) {
+   498→   498→  return (
+   499→   499→    <div className="rounded-xl bg-[var(--neutral-bg-tertiary)] p-3 text-center">
+   500→   500→      <div className="text-[9px] uppercase tracking-wider text-[var(--neutral-text-secondary)]">
+   501→   501→        {label}
+   502→   502→      </div>
+   503→   503→      <div
+   504→   504→        className="mt-0.5 truncate text-sm font-black"
+   505→   505→        style={{ color: accent || "var(--neutral-text)" }}
+   506→   506→      >
+   507→   507→        {value}
+   508→   508→      </div>
+   509→   509→    </div>
+   510→   510→  );
+   511→   511→}
+   512→   512→
+   513→   513→function MenuItem({
+   514→   514→  Icon,
+   515→   515→  label,
+   516→   516→  onClick,
+   517→   517→  rightElement,
+   518→   518→  rightLabel,
+   519→   519→  accent,
+   520→   520→  isDanger,
+   521→   521→}: {
+   522→   522→  Icon: React.ComponentType<{ size?: number }>;
+   523→   523→  label: string;
+   524→   524→  onClick?: () => void;
+   525→   525→  rightElement?: React.ReactNode;
+   526→   526→  rightLabel?: string;
+   527→   527→  accent?: string;
+   528→   528→  isDanger?: boolean;
+   529→   529→}) {
+   530→   530→  // When rightElement contains interactive elements (Switch, buttons),
+   531→   531→  // render a <div> to avoid invalid nested <button> HTML.
+   532→   532→  const isInteractive = !!rightElement;
+   533→   533→  const className =
+   534→   534→    "glass-neutral flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left transition hover:shadow-md";
+   535→   535→
+   536→   536→  const inner = (
+   537→   537→    <>
+   538→   538→      <div
+   539→   539→        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white"
+   540→   540→        style={{
+   541→   541→          background: isDanger ? "#DC2626" : accent || "#2563EB",
+   542→   542→        }}
+   543→   543→      >
+   544→   544→        <Icon size={16} />
+   545→   545→      </div>
+   546→   546→      <span
+   547→   547→        className={`flex-1 text-sm font-semibold ${isDanger ? "text-red-600 dark:text-red-400" : "text-[var(--neutral-text)]"}`}
+   548→   548→      >
+   549→   549→        {label}
+   550→   550→      </span>
+   551→   551→      {rightLabel && (
+   552→   552→        <span className="text-xs font-bold uppercase text-[var(--neutral-text-secondary)]">
+   553→   553→          {rightLabel}
+   554→   554→        </span>
+   555→   555→      )}
+   556→   556→      {rightElement}
+   557→   557→      {!rightElement && (
+   558→   558→        <ArrowRightIcon
+   559→   559→          size={14}
+   560→   560→          className="text-[var(--neutral-text-tertiary)]"
+   561→   561→        />
+   562→   562→      )}
+   563→   563→    </>
+   564→   564→  );
+   565→   565→
+   566→   566→  if (isInteractive) {
+   567→   567→    return <div className={className}>{inner}</div>;
+   568→   568→  }
+   569→   569→  return (
+   570→   570→    <button
+   571→   571→      type="button"
+   572→   572→      onClick={onClick}
+   573→   573→      disabled={!onClick}
+   574→   574→      className={className}
+   575→   575→    >
+   576→   576→      {inner}
+   577→   577→    </button>
+   578→   578→  );
+   579→   579→}
+   580→   580→
+   581→   581→function UpgradeCard({
+   582→   582→  plan,
+   583→   583→  price,
+   584→   584→  showUSD,
+   585→   585→  onUpgrade,
+   586→   586→  t,
+   587→   587→}: {
+   588→   588→  plan: "pro" | "max";
+   589→   589→  price: number;
+   590→   590→  showUSD: boolean;
+   591→   591→  onUpgrade: () => void;
+   592→   592→  t: (k: string) => string;
+   593→   593→}) {
+   594→   594→  const isMax = plan === "max";
+   595→   595→  return (
+   596→   596→    <div
+   597→   597→      className="glass hover-lift relative overflow-hidden rounded-2xl p-4"
+   598→   598→      style={{
+   599→   599→        borderTop: `3px solid ${isMax ? "#FFB6D9" : "#7D0D0D"}`,
+   600→   600→      }}
+   601→   601→    >
+   602→   602→      {isMax && (
+   603→   603→        <div className="absolute right-2 top-2">
+   604→   604→          <CrownIcon size={14} className="text-amber-500" />
+   605→   605→        </div>
+   606→   606→      )}
+   607→   607→      <div
+   608→   608→        className={`text-xs font-black uppercase ${
+   609→   609→          isMax ? "text-amber-500" : "text-[#7D0D0D]"
+   610→   610→        }`}
+   611→   611→      >
+   612→   612→        {plan === "max" ? t("max") : t("pro")}
+   613→   613→      </div>
+   614→   614→      <div className="mt-1 text-2xl font-black text-[var(--neutral-text)]">
+   615→   615→        {fmtAmount(price, showUSD)}
+   616→   616→      </div>
+   617→   617→      <div className="text-[10px] text-[var(--neutral-text-secondary)]">/{t("month")}</div>
+   618→   618→      <button
+   619→   619→        type="button"
+   620→   620→        onClick={onUpgrade}
+   621→   621→        className="btn-glow mt-3 w-full rounded-xl py-2 text-xs font-bold uppercase text-white"
+   622→   622→        style={{ background: isMax ? "#FF6FB5" : "#2563EB" }}
+   623→   623→      >
+   624→   624→        {t("upgrade")}
+   625→   625→      </button>
+   626→   626→    </div>
+   627→   627→  );
+   628→   628→}
+   629→   629→
+   630→   630→function RedeemDialog({
+   631→   631→  open,
+   632→   632→  onOpenChange,
+   633→   633→  onSubmit,
+   634→   634→}: {
+   635→   635→  open: boolean;
+   636→   636→  onOpenChange: (o: boolean) => void;
+   637→   637→  onSubmit: (code: string) => Promise<void>;
+   638→   638→}) {
+   639→   639→  const t = useT();
+   640→   640→  return (
+   641→   641→    <Dialog open={open} onOpenChange={onOpenChange}>
+   642→   642→      <DialogContent className="glass-strong max-w-sm rounded-3xl">
+   643→   643→        <DialogHeader>
+   644→   644→          <DialogTitle className="flex items-center justify-center gap-2 text-center text-lg font-black" style={{ color: "var(--neutral-text)" }}>
+   645→   645→            <TicketIcon size={18} />
+   646→   646→            {t("redeemCode")}
+   647→   647→          </DialogTitle>
+   648→   648→        </DialogHeader>
+   649→   649→        <RedeemForm onSubmit={onSubmit} />
+   650→   650→      </DialogContent>
+   651→   651→    </Dialog>
+   652→   652→  );
+   653→   653→}
+   654→   654→
+   655→   655→function RedeemForm({
+   656→   656→  onSubmit,
+   657→   657→}: {
+   658→   658→  onSubmit: (code: string) => Promise<void>;
+   659→   659→}) {
+   660→   660→  const t = useT();
+   661→   661→  const [code, setCode] = useState("");
+   662→   662→  const [loading, setLoading] = useState(false);
+   663→   663→
+   664→   664→  const handleApply = async () => {
+   665→   665→    if (!code.trim() || loading) return;
+   666→   666→    setLoading(true);
+   667→   667→    await onSubmit(code.trim());
+   668→   668→    setLoading(false);
+   669→   669→  };
+   670→   670→
+   671→   671→  return (
+   672→   672→    <>
+   673→   673→      <div>
+   674→   674→        <label className="mb-1 block text-xs font-semibold uppercase text-[var(--neutral-text-secondary)]">
+   675→   675→          {t("enterCode")}
+   676→   676→        </label>
+   677→   677→        <Input
+   678→   678→          type="text"
+   679→   679→          value={code}
+   680→   680→          onChange={(e) => setCode(e.target.value.toUpperCase())}
+   681→   681→          placeholder="WELCOME2024"
+   682→   682→          className="h-12 rounded-xl font-mono text-base"
+   683→   683→          autoFocus
+   684→   684→        />
+   685→   685→      </div>
+   686→   686→      <DialogFooter>
+   687→   687→        <Button
+   688→   688→          className="btn-glow w-full rounded-xl text-white"
+   689→   689→          style={{ background: "#2563EB" }}
+   690→   690→          onClick={handleApply}
+   691→   691→          disabled={!code.trim() || loading}
+   692→   692→        >
+   693→   693→          {loading ? (
+   694→   694→            <>
+   695→   695→              <RefreshIcon size={14} className="animate-spin" />
+   696→   696→              {t("loading")}
+   697→   697→            </>
+   698→   698→          ) : (
+   699→   699→            t("apply")
+   700→   700→          )}
+   701→   701→        </Button>
+   702→   702→      </DialogFooter>
+   703→   703→    </>
+   704→   704→  );
+   705→   705→}
+   706→   706→
+   707→   707→function ThemesDialog({
+   708→   708→  open,
+   709→   709→  onOpenChange,
+   710→   710→  currentTheme,
+   711→   711→  proStatus,
+   712→   712→  onApply,
+   713→   713→}: {
+   714→   714→  open: boolean;
+   715→   715→  onOpenChange: (o: boolean) => void;
+   716→   716→  currentTheme: ThemeId;
+   717→   717→  proStatus: ProStatus;
+   718→   718→  onApply: (id: ThemeId) => void;
+   719→   719→}) {
+   720→   720→  const t = useT();
+   721→   721→  const language = useAppStore((s) => s.language);
+   722→   722→  return (
+   723→   723→    <Dialog open={open} onOpenChange={onOpenChange}>
+   724→   724→      <DialogContent className="glass-strong max-h-[90vh] overflow-y-auto rounded-3xl tt-scroll">
+   725→   725→        <DialogHeader>
+   726→   726→          <DialogTitle className="flex items-center justify-center gap-2 text-center text-lg font-black" style={{ color: "var(--neutral-text)" }}>
+   727→   727→            <PaletteIcon size={18} />
+   728→   728→            {t("themes")}
+   729→   729→          </DialogTitle>
+   730→   730→          <DialogDescription className="text-center text-xs">
+   731→   731→            6 themes available · Free & Premium
+   732→   732→          </DialogDescription>
+   733→   733→        </DialogHeader>
+   734→   734→
+   735→   735→        <div className="grid grid-cols-2 gap-3">
+   736→   736→          {THEMES.map((theme) => {
+   737→   737→            const unlocked = canUseTheme(theme, proStatus);
+   738→   738→            const isSelected = currentTheme === theme.id;
+   739→   739→            const themeName = language === "bn" ? theme.nameBn : theme.name;
+   740→   740→            return (
+   741→   741→              <button
+   742→   742→                key={theme.id}
+   743→   743→                type="button"
+   744→   744→                onClick={() => unlocked && onApply(theme.id)}
+   745→   745→                disabled={!unlocked}
+   746→   746→                className={`relative overflow-hidden rounded-2xl border-2 p-3 text-left transition-all ${
+   747→   747→                  isSelected
+   748→   748→                    ? "border-[#2563EB]"
+   749→   749→                    : "border-transparent"
+   750→   750→                } ${unlocked ? "hover-lift" : "opacity-60"}`}
+   751→   751→                style={{
+   752→   752→                  background: `linear-gradient(135deg, ${theme.colors.primary}22, ${theme.colors.accent}22)`,
+   753→   753→                }}
+   754→   754→              >
+   755→   755→                {/* Color swatches */}
+   756→   756→                <div className="mb-2 flex gap-1">
+   757→   757→                  <div
+   758→   758→                    className="h-8 w-8 rounded-lg"
+   759→   759→                    style={{ background: theme.colors.primary }}
+   760→   760→                  />
+   761→   761→                  <div
+   762→   762→                    className="h-8 w-8 rounded-lg"
+   763→   763→                    style={{ background: theme.colors.secondary }}
+   764→   764→                  />
+   765→   765→                  <div
+   766→   766→                    className="h-8 w-8 rounded-lg"
+   767→   767→                    style={{ background: theme.colors.accent }}
+   768→   768→                  />
+   769→   769→                </div>
+   770→   770→                <div className="text-xs font-bold text-[var(--neutral-text)]">
+   771→   771→                  {themeName}
+   772→   772→                </div>
+   773→   773→                <div className="mt-0.5 text-[9px] uppercase text-[var(--neutral-text-secondary)]">
+   774→   774→                  {theme.type === "default"
+   775→   775→                    ? "Default"
+   776→   776→                    : theme.type === "free"
+   777→   777→                      ? "Free"
+   778→   778→                      : theme.requires === "max"
+   779→   779→                        ? "Max"
+   780→   780→                        : "Pro"}
+   781→   781→                  {theme.darkModeOnly && " · Dark"}
+   782→   782→                </div>
+   783→   783→
+   784→   784→                {/* Status indicator */}
+   785→   785→                {isSelected && (
+   786→   786→                  <div className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#2563EB] text-white">
+   787→   787→                    <CheckIcon size={11} />
+   788→   788→                  </div>
+   789→   789→                )}
+   790→   790→                {!unlocked && (
+   791→   791→                  <div className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-black/30 text-white">
+   792→   792→                    <LockIcon size={11} />
+   793→   793→                  </div>
+   794→   794→                )}
+   795→   795→                {!unlocked && (
+   796→   796→                  <div className="mt-1 text-[9px] font-bold uppercase text-[#2563EB]">
+   797→   797→                    {t("upgradeToUnlock")}
+   798→   798→                  </div>
+   799→   799→                )}
+   800→   800→              </button>
+   801→   801→            );
+   802→   802→          })}
+   803→   803→        </div>
+   804→   804→
+   805→   805→        <div className="mt-3 rounded-xl bg-black/5 p-3 text-[10px] text-[var(--neutral-text-secondary)]">
+   806→   806→          Dark mode toggle is available for default theme only. Other themes have built-in dark/light variants.
+   807→   807→        </div>
+   808→   808→      </DialogContent>
+   809→   809→    </Dialog>
+   810→   810→  );
+   811→   811→}
+   812→   812→
+   813→   813→function MailDialog({
+   814→   814→  open,
+   815→   815→  onOpenChange,
+   816→   816→}: {
+   817→   817→  open: boolean;
+   818→   818→  onOpenChange: (o: boolean) => void;
+   819→   819→}) {
+   820→   820→  const t = useT();
+   821→   821→  return (
+   822→   822→    <Dialog open={open} onOpenChange={onOpenChange}>
+   823→   823→      <DialogContent className="glass-strong max-h-[90vh] overflow-y-auto rounded-3xl tt-scroll">
+   824→   824→        <DialogHeader>
+   825→   825→          <DialogTitle className="flex items-center justify-center gap-2 text-center text-lg font-black" style={{ color: "var(--neutral-text)" }}>
+   826→   826→            <MailIcon size={18} />
+   827→   827→            {t("mail")}
+   828→   828→          </DialogTitle>
+   829→   829→        </DialogHeader>
+   830→   830→        <MailList />
+   831→   831→      </DialogContent>
+   832→   832→    </Dialog>
+   833→   833→  );
+   834→   834→}
+   835→   835→
+   836→   836→function MailList() {
+   837→   837→  const t = useT();
+   838→   838→  const language = useAppStore((s) => s.language);
+   839→   839→  const [mails, setMails] = useState<Mail[]>([]);
+   840→   840→  const [loading, setLoading] = useState(true);
+   841→   841→  const [expandedId, setExpandedId] = useState<string | null>(null);
+   842→   842→
+   843→   843→  useEffect(() => {
+   844→   844→    let mounted = true;
+   845→   845→    api
+   846→   846→      .get("/api/mail")
+   847→   847→      .then((res: any) => {
+   848→   848→        if (mounted) setMails(res?.mails || []);
+   849→   849→      })
+   850→   850→      .catch(() => {
+   851→   851→        if (mounted) setMails([]);
+   852→   852→      })
+   853→   853→      .finally(() => {
+   854→   854→        if (mounted) setLoading(false);
+   855→   855→      });
+   856→   856→    return () => {
+   857→   857→      mounted = false;
+   858→   858→    };
+   859→   859→  }, []);
+   860→   860→
+   861→   861→  if (loading) {
+   862→   862→    return (
+   863→   863→      <div className="space-y-2">
+   864→   864→        {[0, 1].map((i) => (
+   865→   865→          <Skeleton key={i} className="h-16 w-full rounded-xl" />
+   866→   866→        ))}
+   867→   867→      </div>
+   868→   868→    );
+   869→   869→  }
+   870→   870→
+   871→   871→  if (mails.length === 0) {
+   872→   872→    return (
+   873→   873→      <div className="flex h-24 items-center justify-center text-sm text-[var(--neutral-text-secondary)]">
+   874→   874→        {t("noMail")}
+   875→   875→      </div>
+   876→   876→    );
+   877→   877→  }
+   878→   878→
+   879→   879→  return (
+   880→   880→    <div className="space-y-2">
+   881→   881→      {mails.map((m) => {
+   882→   882→        const expanded = expandedId === m.id;
+   883→   883→        return (
+   884→   884→          <div
+   885→   885→            key={m.id}
+   886→   886→            className="glass rounded-2xl border-l-4 p-3"
+   887→   887→            style={{ borderLeftColor: m.read ? "var(--neutral-text-secondary)" : "#2563EB" }}
+   888→   888→          >
+   889→   889→            <button
+   890→   890→              type="button"
+   891→   891→              onClick={() => {
+   892→   892→                setExpandedId(expanded ? null : m.id);
+   893→   893→                if (!m.read) {
+   894→   894→                  api.post(`/api/mail/${m.id}/read`).catch(() => {});
+   895→   895→                }
+   896→   896→              }}
+   897→   897→              className="w-full text-left"
+   898→   898→            >
+   899→   899→              <div className="flex items-center justify-between gap-2">
+   900→   900→                <span className={`text-sm font-bold ${m.read ? "" : "text-[var(--neutral-text)]"}`}>
+   901→   901→                  {m.title}
+   902→   902→                </span>
+   903→   903→                {!m.read && (
+   904→   904→                  <span className="h-2 w-2 shrink-0 rounded-full bg-[#2563EB]" />
+   905→   905→                )}
+   906→   906→              </div>
+   907→   907→              <div className="mt-0.5 text-[10px] text-[var(--neutral-text-secondary)]">
+   908→   908→                {m.sender ? `${t("from")}: ${m.sender.name}` : "System"} ·{" "}
+   909→   909→                {fmtDateTime(m.createdAt, language)}
+   910→   910→              </div>
+   911→   911→            </button>
+   912→   912→            {expanded && (
+   913→   913→              <motion.div
+   914→   914→                initial={{ opacity: 0, height: 0 }}
+   915→   915→                animate={{ opacity: 1, height: "auto" }}
+   916→   916→                className="mt-2 border-t border-black/10 pt-2 text-xs text-[var(--neutral-text)]"
+   917→   917→              >
+   918→   918→                {m.body}
+   919→   919→              </motion.div>
+   920→   920→            )}
+   921→   921→          </div>
+   922→   922→        );
+   923→   923→      })}
+   924→   924→    </div>
+   925→   925→  );
+   926→   926→}
+   927→   927→
+   928→   928→function UpgradeDialog({
+   929→   929→  open,
+   930→   930→  onOpenChange,
+   931→   931→  plan,
+   932→   932→  onSuccess,
+   933→   933→}: {
+   934→   934→  open: boolean;
+   935→   935→  onOpenChange: (o: boolean) => void;
+   936→   936→  plan: "pro" | "max";
+   937→   937→  onSuccess: () => void;
+   938→   938→}) {
+   939→   939→  const t = useT();
+   940→   940→  const price = plan === "max" ? 1000 : 500;
+   941→   941→  return (
+   942→   942→    <Dialog open={open} onOpenChange={onOpenChange}>
+   943→   943→      <DialogContent className="glass-strong max-h-[90vh] overflow-y-auto rounded-3xl tt-scroll">
+   944→   944→        <DialogHeader>
+   945→   945→          <DialogTitle className="flex items-center justify-center gap-2 text-center text-lg font-black" style={{ color: "var(--neutral-text)" }}>
+   946→   946→            <CrownIcon size={18} />
+   947→   947→            {plan === "max" ? t("upgradeToMax") : t("upgradeToPro")}
+   948→   948→          </DialogTitle>
+   949→   949→          <DialogDescription className="text-center text-sm">
+   950→   950→            ৳{price} / {t("month")} · 30 days
+   951→   951→          </DialogDescription>
+   952→   952→        </DialogHeader>
+   953→   953→        <UpgradeForm plan={plan} onSuccess={onSuccess} onClose={() => onOpenChange(false)} />
+   954→   954→      </DialogContent>
+   955→   955→    </Dialog>
+   956→   956→  );
+   957→   957→}
+   958→   958→
+   959→   959→function UpgradeForm({
+   960→   960→  plan,
+   961→   961→  onSuccess,
+   962→   962→  onClose,
+   963→   963→}: {
+   964→   964→  plan: "pro" | "max";
+   965→   965→  onSuccess: () => void;
+   966→   966→  onClose: () => void;
+   967→   967→}) {
+   968→   968→  const t = useT();
+   969→   969→  const { toast } = useToast();
+   970→   970→  const [step, setStep] = useState(1);
+   971→   971→  const [method, setMethod] = useState<"bKash" | "Nagad" | null>(null);
+   972→   972→  const [txId, setTxId] = useState("");
+   973→   973→  const [submitting, setSubmitting] = useState(false);
+   974→   974→  const [settings, setSettings] = useState<Settings | null>(null);
+   975→   975→
+   976→   976→  const price = plan === "max" ? 1000 : 500;
+   977→   977→
+   978→   978→  useEffect(() => {
+   979→   979→    api
+   980→   980→      .get("/api/settings")
+   981→   981→      .then((s: any) => setSettings(s))
+   982→   982→      .catch(() => {});
+   983→   983→  }, []);
+   984→   984→
+   985→   985→  const handleSubmit = async () => {
+   986→   986→    if (!method || !txId.trim()) return;
+   987→   987→    setSubmitting(true);
+   988→   988→    try {
+   989→   989→      await api.post("/api/subscriptions", {
+   990→   990→        plan,
+   991→   991→        method,
+   992→   992→        txId: txId.trim(),
+   993→   993→      });
+   994→   994→      toast({
+   995→   995→        title: t("success"),
+   996→   996→        description: `${plan.toUpperCase()} activated! Enjoy premium features.`,
+   997→   997→      });
+   998→   998→      onSuccess();
+   999→   999→      onClose();
+  1000→  1000→    } catch (err: any) {
+  1001→  1001→      toast({
+  1002→  1002→        title: t("error"),
+  1003→  1003→        description: err?.message || "Failed",
+  1004→  1004→        variant: "destructive",
+  1005→  1005→      });
+  1006→  1006→    } finally {
+  1007→  1007→      setSubmitting(false);
+  1008→  1008→    }
+  1009→  1009→  };
+  1010→  1010→
+  1011→  1011→  const targetNumber =
+  1012→  1012→    method === "bKash" ? settings?.bkashNumber : settings?.nagadNumber;
+  1013→  1013→
+  1014→  1014→  return (
+  1015→  1015→    <>
+  1016→  1016→      {/* Stepper */}
+  1017→  1017→      <div className="mb-4 flex items-center justify-center gap-1.5">
+  1018→  1018→        {[1, 2, 3].map((s) => (
+  1019→  1019→          <div
+  1020→  1020→            key={s}
+  1021→  1021→            className="h-1.5 rounded-full transition-all"
+  1022→  1022→            style={{
+  1023→  1023→              width: s <= step ? 32 : 16,
+  1024→  1024→              background: s <= step ? "#2563EB" : "rgba(128,128,128,0.2)",
+  1025→  1025→            }}
+  1026→  1026→          />
+  1027→  1027→        ))}
+  1028→  1028→      </div>
+  1029→  1029→
+  1030→  1030→      {step === 1 && (
+  1031→  1031→        <div className="grid grid-cols-2 gap-2">
+  1032→  1032→          {(["bKash", "Nagad"] as const).map((m) => (
+  1033→  1033→            <button
+  1034→  1034→              key={m}
+  1035→  1035→              type="button"
+  1036→  1036→              onClick={() => {
+  1037→  1037→                setMethod(m);
+  1038→  1038→                setStep(2);
+  1039→  1039→              }}
+  1040→  1040→              className="glass flex flex-col items-center gap-2 rounded-2xl border-2 border-transparent p-4"
+  1041→  1041→            >
+  1042→  1042→              <div
+  1043→  1043→                className="flex h-12 w-12 items-center justify-center rounded-full text-white"
+  1044→  1044→                style={{ background: m === "bKash" ? "#E2136E" : "#F5A623" }}
+  1045→  1045→              >
+  1046→  1046→                <span className="text-sm font-black">{m === "bKash" ? "bK" : "N"}</span>
+  1047→  1047→              </div>
+  1048→  1048→              <span className="text-xs font-bold uppercase">{m}</span>
+  1049→  1049→            </button>
+  1050→  1050→          ))}
+  1051→  1051→        </div>
+  1052→  1052→      )}
+  1053→  1053→
+  1054→  1054→      {step === 2 && (
+  1055→  1055→        <div className="space-y-3">
+  1056→  1056→          <p className="text-center text-sm font-medium text-[var(--neutral-text)]">
+  1057→  1057→            Send ৳{price} via {method} to:
+  1058→  1058→          </p>
+  1059→  1059→          <div className="glass rounded-2xl p-4 text-center">
+  1060→  1060→            <div className="text-xs uppercase text-[var(--neutral-text-secondary)]">
+  1061→  1061→              {method} Number
+  1062→  1062→            </div>
+  1063→  1063→            <div className="my-2 text-xl font-mono font-bold text-[var(--neutral-text)]">
+  1064→  1064→              {targetNumber || "—"}
+  1065→  1065→            </div>
+  1066→  1066→          </div>
+  1067→  1067→          <p className="text-center text-[10px] text-[var(--neutral-text-secondary)]">
+  1068→  1068→            Copy the Transaction ID from SMS for next step.
+  1069→  1069→          </p>
+  1070→  1070→        </div>
+  1071→  1071→      )}
+  1072→  1072→
+  1073→  1073→      {step === 3 && (
+  1074→  1074→        <div className="space-y-3">
+  1075→  1075→          <p className="text-center text-sm font-medium text-[var(--neutral-text)]">
+  1076→  1076→            {t("depositFlow.step4")}
+  1077→  1077→          </p>
+  1078→  1078→          <Input
+  1079→  1079→            type="text"
+  1080→  1080→            value={txId}
+  1081→  1081→            onChange={(e) => setTxId(e.target.value)}
+  1082→  1082→            placeholder="9XKQ12345AB"
+  1083→  1083→            className="h-12 rounded-xl font-mono text-base"
+  1084→  1084→            autoFocus
+  1085→  1085→          />
+  1086→  1086→          <div className="glass rounded-xl p-3 text-xs text-[var(--neutral-text-secondary)]">
+  1087→  1087→            Plan: <span className="font-bold text-[var(--neutral-text)]">{plan.toUpperCase()}</span>
+  1088→  1088→            <span> · Amount: <span className="font-bold text-[var(--neutral-text)]">৳{price}</span></span>
+  1089→  1089→          </div>
+  1090→  1090→          <SlideToVerify onComplete={handleSubmit} disabled={submitting} />
+  1091→  1091→          {submitting && (
+  1092→  1092→            <p className="text-center text-xs text-[var(--neutral-text-secondary)]">
+  1093→  1093→              <RefreshIcon size={12} className="mr-1 inline animate-spin" />
+  1094→  1094→              {t("depositFlow.processing")}
+  1095→  1095→            </p>
+  1096→  1096→          )}
+  1097→  1097→        </div>
+  1098→  1098→      )}
+  1099→  1099→
+  1100→  1100→      {step < 3 && step > 1 && (
+  1101→  1101→        <div className="mt-4 flex gap-2">
+  1102→  1102→          <Button
+  1103→  1103→            variant="outline"
+  1104→  1104→            className="flex-1 rounded-xl"
+  1105→  1105→            onClick={() => setStep((s) => s - 1)}
+  1106→  1106→          >
+  1107→  1107→            {t("back")}
+  1108→  1108→          </Button>
+  1109→  1109→          <Button
+  1110→  1110→            className="btn-glow flex-1 rounded-xl text-white"
+  1111→  1111→            style={{ background: "#2563EB" }}
+  1112→  1112→            onClick={() => setStep((s) => s + 1)}
+  1113→  1113→          >
+  1114→  1114→            {t("next")}
+  1115→  1115→            <ArrowRightIcon size={14} />
+  1116→  1116→          </Button>
+  1117→  1117→        </div>
+  1118→  1118→      )}
+  1119→  1119→    </>
+  1120→  1120→  );
+  1121→  1121→}
+  1122→  1122→
+  1123→  1123→/* ---------- Referral ---------- */
+  1124→  1124→
+  1125→  1125→interface ReferredUser {
+  1126→  1126→  id: string;
+  1127→  1127→  name: string;
+  1128→  1128→  username: string;
+  1129→  1129→  ttid: string;
+  1130→  1130→  joinedDate: string;
+  1131→  1131→  rewardGiven: boolean;
+  1132→  1132→}
+  1133→  1133→
+  1134→  1134→interface ReferralData {
+  1135→  1135→  referralCode: string;
+  1136→  1136→  referredByCode: string | null;
+  1137→  1137→  referralCount: number;
+  1138→  1138→  referredUsers: ReferredUser[];
+  1139→  1139→}
+  1140→  1140→
+  1141→  1141→function ReferralDialog({
+  1142→  1142→  open,
+  1143→  1143→  onOpenChange,
+  1144→  1144→}: {
+  1145→  1145→  open: boolean;
+  1146→  1146→  onOpenChange: (o: boolean) => void;
+  1147→  1147→}) {
+  1148→  1148→  const t = useT();
+  1149→  1149→  return (
+  1150→  1150→    <Dialog open={open} onOpenChange={onOpenChange}>
+  1151→  1151→      <DialogContent className="glass-strong max-h-[90vh] max-w-md overflow-y-auto rounded-3xl tt-scroll">
+  1152→  1152→        <DialogHeader>
+  1153→  1153→          <DialogTitle
+  1154→  1154→            className="flex items-center justify-center gap-2 text-center text-lg font-black"
+  1155→  1155→            style={{ color: "var(--neutral-text)" }}
+  1156→  1156→          >
+  1157→  1157→            <GiftIcon size={18} />
+  1158→  1158→            {t("referralCode")}
+  1159→  1159→          </DialogTitle>
+  1160→  1160→          <DialogDescription className="text-center text-xs">
+  1161→  1161→            {t("referralCodeDesc")}
+  1162→  1162→          </DialogDescription>
+  1163→  1163→        </DialogHeader>
+  1164→  1164→        <ReferralContent />
+  1165→  1165→      </DialogContent>
+  1166→  1166→    </Dialog>
+  1167→  1167→  );
+  1168→  1168→}
+  1169→  1169→
+  1170→  1170→function ReferralContent() {
+  1171→  1171→  const t = useT();
+  1172→  1172→  const language = useAppStore((s) => s.language);
+  1173→  1173→  const [data, setData] = useState<ReferralData | null>(null);
+  1174→  1174→  const [loading, setLoading] = useState(true);
+  1175→  1175→  const [copied, setCopied] = useState(false);
+  1176→  1176→
+  1177→  1177→  // Mount-only fetch — this component remounts each time the Dialog opens
+  1178→  1178→  // because DialogPortal only renders its content while `open` is true.
+  1179→  1179→  useEffect(() => {
+  1180→  1180→    let mounted = true;
+  1181→  1181→    api
+  1182→  1182→      .get("/api/referrals")
+  1183→  1183→      .then((res: any) => {
+  1184→  1184→        if (mounted) setData(res as ReferralData);
+  1185→  1185→      })
+  1186→  1186→      .catch(() => {
+  1187→  1187→        if (mounted) setData(null);
+  1188→  1188→      })
+  1189→  1189→      .finally(() => {
+  1190→  1190→        if (mounted) setLoading(false);
+  1191→  1191→      });
+  1192→  1192→    return () => {
+  1193→  1193→      mounted = false;
+  1194→  1194→    };
+  1195→  1195→  }, []);
+  1196→  1196→
+  1197→  1197→  const handleCopy = async () => {
+  1198→  1198→    if (!data?.referralCode) return;
+  1199→  1199→    try {
+  1200→  1200→      if (navigator.clipboard) {
+  1201→  1201→        await navigator.clipboard.writeText(data.referralCode);
+  1202→  1202→      } else {
+  1203→  1203→        // Fallback for older browsers
+  1204→  1204→        const ta = document.createElement("textarea");
+  1205→  1205→        ta.value = data.referralCode;
+  1206→  1206→        ta.style.position = "fixed";
+  1207→  1207→        ta.style.opacity = "0";
+  1208→  1208→        document.body.appendChild(ta);
+  1209→  1209→        ta.select();
+  1210→  1210→        document.execCommand("copy");
+  1211→  1211→        document.body.removeChild(ta);
+  1212→  1212→      }
+  1213→  1213→      setCopied(true);
+  1214→  1214→      setTimeout(() => setCopied(false), 1800);
+  1215→  1215→    } catch {
+  1216→  1216→      // ignore
+  1217→  1217→    }
+  1218→  1218→  };
+  1219→  1219→
+  1220→  1220→  if (loading) {
+  1221→  1221→    return (
+  1222→  1222→      <div className="space-y-3">
+  1223→  1223→        <Skeleton className="h-20 w-full rounded-2xl" />
+  1224→  1224→        <Skeleton className="h-10 w-full rounded-xl" />
+  1225→  1225→        <Skeleton className="h-32 w-full rounded-2xl" />
+  1226→  1226→      </div>
+  1227→  1227→    );
+  1228→  1228→  }
+  1229→  1229→
+  1230→  1230→  if (!data) {
+  1231→  1231→    return (
+  1232→  1232→      <div className="flex h-24 items-center justify-center text-sm text-[var(--neutral-text-secondary)]">
+  1233→  1233→        {t("noData")}
+  1234→  1234→      </div>
+  1235→  1235→    );
+  1236→  1236→  }
+  1237→  1237→
+  1238→  1238→  return (
+  1239→  1239→    <div className="space-y-4">
+  1240→  1240→      {/* Referral code (large, copyable) */}
+  1241→  1241→      <div className="rounded-2xl bg-gradient-to-br from-[#2563EB]/10 to-[#2563EB]/5 p-4 text-center">
+  1242→  1242→        <div className="text-[10px] uppercase tracking-wider text-[var(--neutral-text-secondary)]">
+  1243→  1243→          {t("referralCode")}
+  1244→  1244→        </div>
+  1245→  1245→        <div
+  1246→  1246→          className="mt-1 break-all font-mono text-3xl font-black text-[#2563EB]"
+  1247→  1247→          aria-live="polite"
+  1248→  1248→        >
+  1249→  1249→          {data.referralCode}
+  1250→  1250→        </div>
+  1251→  1251→        <Button
+  1252→  1252→          onClick={handleCopy}
+  1253→  1253→          className="mt-3 w-full rounded-xl bg-[#2563EB] text-white hover:bg-[#1e40af]"
+  1254→  1254→        >
+  1255→  1255→          {copied ? (
+  1256→  1256→            <>
+  1257→  1257→              <CheckIcon size={14} />
+  1258→  1258→              {t("copied")}
+  1259→  1259→            </>
+  1260→  1260→          ) : (
+  1261→  1261→            <>
+  1262→  1262→              <CopyIcon size={14} />
+  1263→  1263→              {t("copyCode")}
+  1264→  1264→            </>
+  1265→  1265→          )}
+  1266→  1266→        </Button>
+  1267→  1267→      </div>
+  1268→  1268→
+  1269→  1269→      {/* Referral count */}
+  1270→  1270→      <div className="glass rounded-2xl p-4 text-center">
+  1271→  1271→        <div className="text-3xl font-black text-[var(--neutral-text)]">
+  1272→  1272→          {data.referralCount}
+  1273→  1273→        </div>
+  1274→  1274→        <div className="text-xs text-[var(--neutral-text-secondary)]">
+  1275→  1275→          {t("referralCount")}
+  1276→  1276→        </div>
+  1277→  1277→        {data.referredByCode && (
+  1278→  1278→          <div className="mt-2 text-[10px] text-[var(--neutral-text-secondary)]">
+  1279→  1279→            {t("referralBadge")}: {data.referredByCode}
+  1280→  1280→          </div>
+  1281→  1281→        )}
+  1282→  1282→      </div>
+  1283→  1283→
+  1284→  1284→      {/* Referred users list */}
+  1285→  1285→      <div>
+  1286→  1286→        <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
+  1287→  1287→          {t("referredUsers")}
+  1288→  1288→        </h4>
+  1289→  1289→        {data.referredUsers.length === 0 ? (
+  1290→  1290→          <div className="glass flex h-20 items-center justify-center rounded-2xl text-center text-xs text-[var(--neutral-text-secondary)]">
+  1291→  1291→            {t("noReferrals")}
+  1292→  1292→          </div>
+  1293→  1293→        ) : (
+  1294→  1294→          <div className="tt-scroll max-h-60 space-y-2 overflow-y-auto">
+  1295→  1295→            {data.referredUsers.map((u) => (
+  1296→  1296→              <div
+  1297→  1297→                key={u.id}
+  1298→  1298→                className="glass flex items-center gap-3 rounded-xl p-3"
+  1299→  1299→              >
+  1300→  1300→                <div
+  1301→  1301→                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+  1302→  1302→                  style={{ background: "#2563EB" }}
+  1303→  1303→                >
+  1304→  1304→                  {getInitials(u.name)}
+  1305→  1305→                </div>
+  1306→  1306→                <div className="min-w-0 flex-1">
+  1307→  1307→                  <div className="truncate text-sm font-bold text-[var(--neutral-text)]">
+  1308→  1308→                    {u.name}
+  1309→  1309→                  </div>
+  1310→  1310→                  <div className="truncate text-[11px] text-[var(--neutral-text-secondary)]">
+  1311→  1311→                    @{u.username} · {fmtDate(u.joinedDate, language)}
+  1312→  1312→                  </div>
+  1313→  1313→                </div>
+  1314→  1314→              </div>
+  1315→  1315→            ))}
+  1316→  1316→          </div>
+  1317→  1317→        )}
+  1318→  1318→      </div>
+  1319→  1319→
+  1320→  1320→      {/* Note */}
+  1321→  1321→      <div className="rounded-xl bg-black/5 p-3 text-[10px] text-[var(--neutral-text-secondary)]">
+  1322→  1322→        {t("referralCodeDesc")}
+  1323→  1323→      </div>
+  1324→  1324→    </div>
+  1325→  1325→  );
+  1326→  1326→}
+  1327→  1327→

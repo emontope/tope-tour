@@ -333,6 +333,9 @@ export const translations = {
     done: "Done",
     select: "Select",
     verified: "Verified",
+    holdToActivate: "Hold 1s to activate...",
+    swipeFailed: "Validation failed — check fields",
+    fillRequiredFields: "Please fill all required fields",
   },
   bn: {
     appName: "টোপ টুর",
@@ -653,5 +656,8 @@ export const translations = {
     done: "সম্পন্ন",
     select: "নির্বাচন",
     verified: "যাচাই হয়েছে",
+    holdToActivate: "অ্যাক্টিভেট করতে ১ সেকেন্ড ধরে রাখুন...",
+    swipeFailed: "যাচাই ব্যর্থ — ফিল্ডগুলি চেক করুন",
+    fillRequiredFields: "অনুগ্রহ করে সব প্রয়োজনীয় ফিল্ড পূরণ করুন",
   },
 } as const;
