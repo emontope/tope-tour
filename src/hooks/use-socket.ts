@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
-import { useAppStore } from "@/lib/store";
 
 /**
  * Socket.io real-time hook.
@@ -34,7 +33,9 @@ export function useSocket(callbacks?: {
   useEffect(() => {
     cbRef.current = callbacks;
   });
-    // Connect via Caddy gateway with XTransformPort=3001
+
+  // Connect once on mount
+  useEffect(() => {
     const socket = io("/?XTransformPort=3001", {
       path: "/",
       transports: ["websocket", "polling"],
@@ -68,7 +69,7 @@ export function useSocket(callbacks?: {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, []); // connect once on mount
+  }, []);
 
   return { connected };
 }
