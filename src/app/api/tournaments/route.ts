@@ -22,8 +22,10 @@ function serializeTournament(t: any, registered = false) {
     totalSlots: t.totalSlots,
     filledSlots: t.filledSlots,
     status: t.status,
-    roomId: t.roomId,
-    roomPassword: t.roomPassword,
+    // Room credentials: only exposed to users who joined this tournament
+    // Non-joined users only see whether the room is published (boolean), not the actual ID/password
+    roomId: registered ? t.roomId : null,
+    roomPassword: registered ? t.roomPassword : null,
     roomRevealed: t.roomRevealed,
     bannerUrl: t.bannerUrl,
     createdBy: t.createdBy,

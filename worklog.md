@@ -557,3 +557,33 @@ Stage Summary:
 - Fraud prevention: self-referral impossible at registration (user gets code AFTER creation), explicit referrer.id !== tx.userId check in commission logic
 - Lint: 0 errors
 - No Firebase used — pure Node.js + Prisma + SQLite + JWT
+
+---
+Task ID: 11
+Agent: main
+Task: Room Access system — secure room credential display with copy + blur + auto-hide
+
+Work Log:
+- Backend security hardening: Updated serializeTournament() in /api/tournaments/route.ts to only return roomId/roomPassword for users who joined (registered=true). Non-joined users only see roomRevealed boolean, not the actual credentials.
+- Created GET /api/tournaments/joined endpoint — returns the authenticated user's joined matches with full tournament details including room credentials (roomId, roomPassword, roomRevealed). Auth required, only returns matches the user has a Registration for.
+- Created RoomAccessModal component (src/components/player/RoomAccessModal.tsx):
+  * Modal opens when user clicks "Room Access" button on a joined match card
+  * If room published (roomRevealed && roomId): shows Room ID (clear text + copy button) and Room Password (blurred by default with filter:blur(6px), Reveal/Hide toggle button, copy button)
+  * If room NOT published: shows locked icon + "Room details not published yet" + description asking user to wait for admin
+  * Anti-leak protection: 30-second countdown timer using Date.now() elapsed calculation, auto-closes modal at 0
+  * Countdown bar with clock icon + "Auto-close in Xs" text
+  * Security warning: "Do not share these credentials with anyone. This window auto-closes in 30 seconds for security."
+  * Copy buttons use navigator.clipboard.writeText() + toast confirmation "Copied to clipboard"
+  * Copy button shows checkmark for 2 seconds after copy
+- Updated HomeScreen.tsx:
+  * Removed auto-display of room credentials (was showing roomId/password directly in card)
+  * Added "Room Access" button on joined match cards (blue gradient when room published, gray "Locked" when not published)
+  * Added roomAccess state + RoomAccessModal at bottom of component
+- Added 13 i18n keys (roomAccess, roomNotPublished, roomNotPublishedDesc, roomAccessWarning, autoHideIn, reveal, hide, copy, copiedToClipboard, roomLocked, roomAccessBtn) in English + Bengali
+- VLM-verified: modal shows Room ID (clear + copy), Password (blurred + reveal + copy), countdown timer (29s), security warning. Rated 8/10.
+
+Stage Summary:
+- Security: room credentials only exposed to joined users (API-level guard), not auto-displayed in UI, blurred password by default, 30s auto-hide
+- UX: "Room Access" button (blue) on joined matches with published rooms, "Locked" button (gray) when room not yet published, modal with copy buttons
+- Full flow tested: admin reveals room → player sees blue "Room Access" button → clicks → modal with credentials + copy + blur + countdown
+- Lint: 0 errors

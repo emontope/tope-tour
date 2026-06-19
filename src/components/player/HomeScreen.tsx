@@ -27,6 +27,7 @@ import {
 } from "@/components/icons";
 import type { Banner, Tournament, TournamentType } from "@/lib/types";
 import { useSocket } from "@/hooks/use-socket";
+import RoomAccessModal from "./RoomAccessModal";
 
 // Conversion: 1 USD = 110 BDT (rounded). Display only.
 const TAKA_PER_USD = 110;
@@ -85,6 +86,7 @@ export default function HomeScreen() {
   const [bannerIdx, setBannerIdx] = useState(0);
   const [joining, setJoining] = useState<Tournament | null>(null);
   const [joinLoading, setJoinLoading] = useState(false);
+  const [roomAccess, setRoomAccess] = useState<Tournament | null>(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -358,28 +360,26 @@ export default function HomeScreen() {
                   </div>
                 </div>
 
-                {/* Room info if revealed and joined */}
-                {tour.roomRevealed && isJoined && tour.roomId && (
-                  <div className="mb-3 rounded-xl border border-dashed border-[#00518E]/40 bg-[#00518E]/5 p-3">
-                    <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#00518E]">
-                      <LockIcon size={12} />
-                      {t("roomRevealed")}
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div>
-                        <div className="text-[var(--theme-subtext)]">{t("roomId")}</div>
-                        <div className="font-mono font-bold text-[var(--theme-text)]">
-                          {tour.roomId}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[var(--theme-subtext)]">{t("roomPassword")}</div>
-                        <div className="font-mono font-bold text-[var(--theme-text)]">
-                          {tour.roomPassword || "—"}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                {/* Room Access button — only for joined matches.
+                    Does NOT auto-display credentials. Shows locked state if room not published. */}
+                {isJoined && (
+                  <button
+                    type="button"
+                    onClick={() => setRoomAccess(tour)}
+                    className="mb-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider transition"
+                    style={{
+                      background:
+                        tour.roomRevealed && tour.roomId
+                          ? "linear-gradient(135deg, #00518E, #003d6b)"
+                          : "rgba(128, 128, 128, 0.15)",
+                      color: tour.roomRevealed && tour.roomId ? "#FFFFFF" : "var(--theme-subtext)",
+                    }}
+                  >
+                    <LockIcon size={12} />
+                    {tour.roomRevealed && tour.roomId
+                      ? t("roomAccessBtn")
+                      : t("roomLocked")}
+                  </button>
                 )}
 
                 {/* Action */}
@@ -476,6 +476,16 @@ export default function HomeScreen() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Room Access Modal — shows room ID + password only when user clicks, with copy buttons + blur + 30s auto-hide */}
+      <RoomAccessModal
+        open={!!roomAccess}
+        onOpenChange={(o) => !o && setRoomAccess(null)}
+        tournamentName={roomAccess?.name || ""}
+        roomId={roomAccess?.roomId || null}
+        roomPassword={roomAccess?.roomPassword || null}
+        roomRevealed={!!roomAccess?.roomRevealed}
+      />
     </div>
   );
 }
