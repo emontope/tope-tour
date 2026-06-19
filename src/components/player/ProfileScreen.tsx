@@ -297,14 +297,14 @@ export default function ProfileScreen() {
           <div className="grid grid-cols-2 gap-3">
             <UpgradeCard
               plan="pro"
-              price={500}
+              price={settings?.proPrice ?? 500}
               showUSD={showUSD}
               onUpgrade={() => handleUpgradeClick("pro")}
               t={t}
             />
             <UpgradeCard
               plan="max"
-              price={1000}
+              price={settings?.maxPrice ?? 1000}
               showUSD={showUSD}
               onUpgrade={() => handleUpgradeClick("max")}
               t={t}

@@ -18,6 +18,8 @@ export async function GET() {
       facebookUrl: settings.facebookUrl,
       minDeposit: settings.minDeposit,
       minWithdraw: settings.minWithdraw,
+      proPrice: settings.proPrice,
+      maxPrice: settings.maxPrice,
       announcement: settings.announcement,
       announcementActive: settings.announcementActive,
     });
@@ -39,6 +41,8 @@ export async function PATCH(req: Request) {
       facebookUrl: (v) => String(v),
       minDeposit: (v) => String(Number(v)),
       minWithdraw: (v) => String(Number(v)),
+      proPrice: (v) => String(Number(v)),
+      maxPrice: (v) => String(Number(v)),
       maintenanceMode: (v) => (v ? "true" : "false"),
       maintenanceMessage: (v) => String(v),
       announcement: (v) => String(v),

@@ -208,6 +208,8 @@ export async function getSettings(): Promise<Settings> {
     facebookUrl: map["facebookUrl"] || "https://fb.com/topetour",
     minDeposit: parseInt(map["minDeposit"] || "20"),
     minWithdraw: parseInt(map["minWithdraw"] || "50"),
+    proPrice: parseInt(map["proPrice"] || "500"),
+    maxPrice: parseInt(map["maxPrice"] || "1000"),
     maintenanceMode: map["maintenanceMode"] === "true",
     maintenanceMessage: map["maintenanceMessage"] || "",
     announcement: map["announcement"] || "",

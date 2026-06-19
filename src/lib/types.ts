@@ -164,6 +164,8 @@ export interface Settings {
   facebookUrl: string;
   minDeposit: number;
   minWithdraw: number;
+  proPrice: number;
+  maxPrice: number;
   maintenanceMode: boolean;
   maintenanceMessage: string;
   announcement: string;

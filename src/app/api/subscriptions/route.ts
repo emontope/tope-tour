@@ -3,14 +3,10 @@ import { db } from "@/lib/db";
 import {
   getUserFromRequest,
   requireAdmin,
+  getSettings,
   json,
   errorResponse,
 } from "@/lib/server-utils";
-
-const PLAN_PRICES: Record<string, number> = {
-  pro: 500,
-  max: 1000,
-};
 
 function serializeSub(s: any) {
   return {
@@ -71,7 +67,9 @@ export async function POST(req: Request) {
       return errorResponse("Transaction ID (txId) is required", 400);
     }
 
-    const amount = PLAN_PRICES[plan];
+    // Read prices from admin-configured settings
+    const settings = await getSettings();
+    const amount = plan === "pro" ? settings.proPrice : settings.maxPrice;
     const now = new Date();
     const expiry = new Date(now);
     expiry.setDate(expiry.getDate() + 30);

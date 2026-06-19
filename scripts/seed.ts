@@ -331,6 +331,8 @@ async function main() {
       { id: "facebookUrl", value: "https://fb.com/topetour" },
       { id: "minDeposit", value: "20" },
       { id: "minWithdraw", value: "50" },
+      { id: "proPrice", value: "500" },
+      { id: "maxPrice", value: "1000" },
       { id: "maintenanceMode", value: "false" },
       { id: "maintenanceMessage", value: "" },
       { id: "announcement", value: "Spider-Man theme now available! | Limited time offer!" },

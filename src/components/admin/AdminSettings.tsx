@@ -18,6 +18,8 @@ interface FormState {
   facebookUrl: string;
   minDeposit: string;
   minWithdraw: string;
+  proPrice: string;
+  maxPrice: string;
   maintenanceMode: boolean;
   maintenanceMessage: string;
   announcement: string;
@@ -31,6 +33,8 @@ const empty: FormState = {
   facebookUrl: "",
   minDeposit: "20",
   minWithdraw: "50",
+  proPrice: "500",
+  maxPrice: "1000",
   maintenanceMode: false,
   maintenanceMessage: "",
   announcement: "",
@@ -59,6 +63,8 @@ export default function AdminSettings() {
         facebookUrl: res?.facebookUrl || "",
         minDeposit: String(res?.minDeposit ?? 20),
         minWithdraw: String(res?.minWithdraw ?? 50),
+        proPrice: String(res?.proPrice ?? 500),
+        maxPrice: String(res?.maxPrice ?? 1000),
         maintenanceMode: !!res?.maintenanceMode,
         maintenanceMessage: res?.maintenanceMessage || "",
         announcement: res?.announcement || "",
@@ -89,6 +95,8 @@ export default function AdminSettings() {
         facebookUrl: form.facebookUrl.trim(),
         minDeposit: Number(form.minDeposit) || 0,
         minWithdraw: Number(form.minWithdraw) || 0,
+        proPrice: Number(form.proPrice) || 0,
+        maxPrice: Number(form.maxPrice) || 0,
         maintenanceMode: form.maintenanceMode,
         maintenanceMessage: form.maintenanceMessage.trim(),
         announcement: form.announcement.trim(),
@@ -193,6 +201,33 @@ export default function AdminSettings() {
               />
             </Field>
           </div>
+        </div>
+      </Section>
+
+      {/* Subscription Pricing */}
+      <Section title={t("subscriptionPricing")}>
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          {t("subscriptionPricingDesc")}
+        </p>
+        <div className="grid gap-3 md:grid-cols-2">
+          <Field label={t("pro") + " — " + t("price") + " (৳)"}>
+            <Input
+              type="number"
+              value={form.proPrice}
+              onChange={(e) => set("proPrice", e.target.value)}
+              disabled={!canEdit}
+              placeholder="500"
+            />
+          </Field>
+          <Field label={t("max") + " — " + t("price") + " (৳)"}>
+            <Input
+              type="number"
+              value={form.maxPrice}
+              onChange={(e) => set("maxPrice", e.target.value)}
+              disabled={!canEdit}
+              placeholder="1000"
+            />
+          </Field>
         </div>
       </Section>
 
