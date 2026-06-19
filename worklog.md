@@ -353,3 +353,91 @@ Stage Summary:
 - Page transitions: smooth 0.3s slide+fade
 - Lint: 0 errors, 0 warnings
 - Dev log: zero errors, zero hydration issues
+
+---
+Task ID: 7-admin
+Agent: full-stack-developer
+Task: Refactor admin to pure Tailwind, remove all glass
+
+Work Log:
+- Read worklog.md to understand project context (admin panel built in Task 3-a with liquid glass .glass/.glass-strong classes)
+- Read all 13 admin component files + _helpers.ts to map current styling patterns
+- Strategy: rewrite each file in full, keeping all logic / translations / API calls intact; only changing styling classes
+- _helpers.ts: kept hex color constants (NAVY/BLUE/GREEN/AMBER/RED/GOLD) for reference but added shared pure-Tailwind class string constants (CARD, DIALOG, INPUT, BTN_PRIMARY, BTN_SECONDARY, BTN_DANGER, BTN_SUCCESS, SUBTEXT, TEXT)
+- AdminApp.tsx: replaced glass-strong sticky header → bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800; brand mark switched from inline navy bg to bg-blue-600; removed bg-black/5 hover bg's; removed animate-page-slide class on motion.div; outer wrapper now bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100
+- AdminSidebar.tsx: glass sidebar/horizontal tabs → bg-white dark:bg-gray-900 + border; active nav item from inline NAVY background → bg-blue-600 text-white; inactive from text-[var(--theme-subtext)] hover:bg-black/5 → text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800
+- AdminDashboard.tsx: StatCard from glass hover-lift with inline tint → rounded-xl border bg-white dark:bg-gray-900 shadow-sm hover:shadow-md; replaced inline tint with tone prop mapping to Tailwind classes (blue/amber/red/green/indigo) for text + icon bg + decorative ring; quick action buttons swapped from Button component with inline NAVY/GREEN background to native <button> with bg-blue-600 / bg-green-600 classes; recent activity list items use bg-gray-50 dark:bg-gray-800/50
+- AdminTournaments.tsx: STATUS_COLOR hex table → STATUS_BADGE Tailwind class table (blue/green/gray/red); TournamentCard from glass hover-lift → rounded-lg border bg-white dark:bg-gray-900 shadow-sm hover:shadow-md; all stat mini-cards from bg-black/5 dark:bg-white/10 → bg-gray-100 dark:bg-gray-800; all Button ghost variants with colored text → native <button> with appropriate hover:bg-{color}-50 dark:hover:bg-{color}-900/20; removed NAVY/BLUE/GREEN/AMBER/RED imports (no longer used)
+- AdminTransactions.tsx: statusColor/typeColor functions returning hex → statusBadgeClass/typeBadgeClass returning Tailwind class strings (green/amber/red/purple/cyan/blue); AvatarFallback inline NAVY bg → className bg-blue-600 text-white; transaction list item from glass hover-lift → rounded-lg border bg-white dark:bg-gray-900 shadow-sm hover:shadow-md; method badge with inline border/color hex → border-{pink|orange}-300 text-{pink|orange}-700 dark variants
+- AdminUsers.tsx: proColor/roleColor returning hex → proBadgeClass/roleBadgeClass returning Tailwind class strings (max=amber, pro=blue, free=gray; superadmin=purple, admin=blue, moderator=cyan, player=gray); user card from glass hover-lift → rounded-lg border bg-white dark:bg-gray-900 shadow-sm hover:shadow-md; banned badge, action buttons, stat mini-cards, ban reason block all converted to Tailwind
+- AdminMail.tsx: compose + sent panes from glass → rounded-lg border bg-white dark:bg-gray-900 shadow-sm; mobile tab switch from inline NAVY bg → bg-blue-600 text-white; send button from Button + inline NAVY → native <button> bg-blue-600; mail list items from bg-white/40 dark:bg-white/5 → bg-gray-50 dark:bg-gray-800/50; Read/Unread badges from inline bg-green-100 text-green-700 / bg-amber-100 text-amber-700 (already Tailwind) — kept but added dark variants
+- AdminRedeemCodes.tsx: statusOf returning {label, color hex} → {label, cls Tailwind}; VIP badge inline #D4A017 bg → bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400; usage progress bar from inline NAVY → bg-blue-600; toggle rows from bg-black/5 dark:bg-white/10 → bg-gray-100 dark:bg-gray-800; create button + form save button from Button + inline NAVY → native <button> bg-blue-600
+- AdminPromoCodes.tsx: statusOf returning {label, color hex} → {label, cls Tailwind}; discount type badge inline #7C3AED/GREEN → bg-purple-100/green-100 + dark variants; usage progress bar inline NAVY → bg-blue-600; toggle rows + cards converted to neutral Tailwind
+- AdminBanners.tsx: announcement editor + banner cards from glass → rounded-lg border bg-white dark:bg-gray-900 shadow-sm; active/inactive status pill inline GREEN/#9CA3AF → bg-green-100 text-green-800 / bg-gray-100 text-gray-700 + dark variants; save buttons converted to native <button> bg-blue-600
+- AdminSubscriptions.tsx: plan tabs from inline color hex (BLUE/GOLD) + var(--theme-subtext) → bg-blue-600 (pro) / bg-amber-500 (max) text-white; subscriber card from glass hover-lift → rounded-lg border bg-white dark:bg-gray-900 shadow-sm; plan badge inline hex → planBadgeClass Tailwind; avatar fallback inline plan color → conditional bg-blue-600/bg-amber-500; expired date inline RED → text-red-600 dark:text-red-400; status pill inline GREEN/#9CA3AF → bg-green-100/gray-100 + dark variants; issue dialog converted throughout
+- AdminSettings.tsx: section cards from glass → rounded-lg border bg-white dark:bg-gray-900 shadow-sm; permission banner from glass with border-l-4 amber → border-l-4 border-amber-500 bg-amber-50 dark:bg-amber-900/20; toggle field rows from bg-black/5 dark:bg-white/10 → bg-gray-100 dark:bg-gray-800; sticky save button from Button + inline NAVY + btn-glow → native <button> bg-blue-600 hover:bg-blue-700
+- AdminLogs.tsx: actionColor returning hex → actionClasses returning {pill, icon, accent} Tailwind class strings; filter card from glass → rounded-lg border bg-white dark:bg-gray-900 shadow-sm; log list item from glass hover-lift + inline borderLeft hex → rounded-lg border border-l-4 bg-white dark:bg-gray-900 shadow-sm with accent class (border-l-red-500 / green / blue / amber / gray); icon background from inline color → bg-red-600 / bg-green-600 / bg-blue-600 / bg-amber-500 / bg-gray-600 text-white; action pill from inline color → bg-{color}-100 text-{color}-800 dark variants; stats chips from bg-black/5 dark:bg-white/10 → bg-gray-100 dark:bg-gray-800
+- All EmptyState components converted from glass with bg-black/5 dark:bg-white/10 → rounded-lg border bg-white dark:bg-gray-900 shadow-sm with bg-gray-100 dark:bg-gray-800 icon container
+- All AlertDialogContent className="glass-strong" → removed (default shadcn styling)
+- All DialogContent className="glass-strong ..." → kept only size/overflow classes (default shadcn dialog now provides clean white/dark surface)
+- All DialogTitle/AlertDialogTitle style={{ color: NAVY }} → removed (default text-gray-900 dark:text-gray-100)
+- All Button components with style={{ background: NAVY }} className="text-white btn-glow" → replaced with native <button> using bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors (per spec)
+- All Button variant="outline" cancel buttons → native <button> with border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition-colors
+- All Button variant="ghost" small action buttons → native <button> with appropriate text-{color}-600 + hover:bg-{color}-50 dark variants
+- Status badge Tailwind class convention applied everywhere: approved/active=green-100/green-800, pending/warning=amber-100/amber-800, rejected/banned/danger=red-100/red-800, pro=blue-100/blue-800, max=amber-100/amber-800, with dark:{bg-900/30 + text-400} variants
+- Ran `bun run lint` → 0 errors, 0 warnings
+- Ran `npx tsc --noEmit` → 0 errors in src/ (only unrelated errors in examples/ and skills/ folders)
+- Verified dev.log shows all recompiles successful (✓ Compiled in ~150-330ms), zero errors, zero hydration issues
+- Verified `grep -rn "glass" src/components/admin/` returns nothing in actual class usage (only one comment in _helpers.ts mentioning "NO glass" as documentation)
+- Verified no `hover-lift`, `btn-glow`, `animate-page-slide`, `animate-stat-pop`, `var(--theme-*)`, `bg-black/`, `bg-white/`, `border-black/`, `dark:bg-white/`, or inline NAVY/BLUE/GREEN/AMBER/RED/GOLD style props remain anywhere in admin components
+
+Stage Summary:
+Files modified (13 admin files + 1 helper):
+- src/components/admin/_helpers.ts — kept hex constants for reference, added shared pure-Tailwind class string constants (CARD, DIALOG, INPUT, BTN_*, SUBTEXT, TEXT)
+- src/components/admin/AdminApp.tsx — header + layout: pure white/gray-900 surfaces, blue-600 brand mark, no glass
+- src/components/admin/AdminSidebar.tsx — vertical + horizontal nav: blue-600 active items, gray-100/800 hover, no glass
+- src/components/admin/AdminDashboard.tsx — 5 stat cards (tone-based Tailwind colors), quick actions, recent activity list — no glass
+- src/components/admin/AdminTournaments.tsx — filter tabs, tournament cards, form/players dialogs — all converted, status badges use Tailwind STATUS_BADGE table
+- src/components/admin/AdminTransactions.tsx — filter tabs, transaction list, reject dialog — status/type colors as Tailwind class strings
+- src/components/admin/AdminUsers.tsx — user cards + 4 dialogs (detail/edit/ban/balance) — pro/role badges as Tailwind class strings
+- src/components/admin/AdminMail.tsx — compose + sent panes — pure Tailwind, blue-600 send button
+- src/components/admin/AdminRedeemCodes.tsx — card grid + form — status as Tailwind class, blue-600 progress bars
+- src/components/admin/AdminPromoCodes.tsx — card grid + form — status as Tailwind class, blue-600 progress bars
+- src/components/admin/AdminBanners.tsx — announcement editor + banner cards — pure Tailwind, blue-600 save
+- src/components/admin/AdminSubscriptions.tsx — pro/max tabs (blue-600 / amber-500), subscriber cards, issue dialog
+- src/components/admin/AdminSettings.tsx — section cards, toggle rows, sticky save (blue-600) — pure Tailwind
+- src/components/admin/AdminLogs.tsx — filter card + log list with color-coded left border accents (red/green/blue/amber/gray) — pure Tailwind
+
+Notes:
+- All functionality preserved (filters, search, dialogs, actions, API calls, useT translations, useAppStore state)
+- All shadcn/ui primitives still used (Dialog, AlertDialog, Input, Label, Textarea, Switch, Select, Avatar, Skeleton, Progress) — only wrapper styling on these primitives was changed
+- Dark mode fully working via dark: Tailwind variants (the .dark class is applied to <html> by ThemeApplier)
+- Color palette: blue-600 primary (replaces navy #0B0D55), green-600/700 success, red-600/700 danger, amber-500/600 warning, gray-50→950 neutrals
+- Card pattern: bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg shadow-sm + hover:shadow-md
+- Stat card pattern: rounded-xl (12px) with tone-based text/icon/decorative ring
+- Subtle hover effects via transition + hover:shadow-md (replaces hover-lift)
+- No btn-glow (replaced with simple hover:bg-* transitions)
+- Lint: 0 errors, 0 warnings; tsc: 0 src errors; dev log: clean recompiles
+
+---
+Task ID: 7
+Agent: main
+Task: Major refactor — minimal glass for player, pure Tailwind for admin, scoped themes
+
+Work Log:
+- CSS: Added neutral palette tokens (--neutral-bg, --neutral-text, --neutral-border, --neutral-accent etc.) with light/dark variants. Reduced .glass from heavy (55% opacity, 20px blur) to subtle (8% opacity, 4px blur) for mobile APK performance. Added .glass-neutral (solid white/gray, theme-independent) for forms/dialogs/nav. Made .glass-strong an alias for neutral solid. Updated bottom nav to use neutral blue accent (not themed gradient).
+- ADMIN (subagent 7-admin): Refactored all 13 admin components + _helpers.ts to pure Tailwind. Replaced all .glass/.glass-strong with bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg shadow-sm. Buttons → blue-600/red-600/green-600 Tailwind. Status badges → Tailwind color classes. Forms → Tailwind input styles. Tables → Tailwind table styles. Removed all theme variables, hover-lift, btn-glow. Verified: 0 glass classes remain, lint clean, tsc clean.
+- PLAYER: Scoped themes properly:
+  - Profile screen: header card + menu items + dialogs → glass-neutral (solid white/gray, NOT themed). Avatar/badges use neutral blue (#2563EB). Stats use neutral palette.
+  - Login/Register: glass-neutral cards, neutral text, neutral blue buttons.
+  - Wallet: premium card stays themed (branded). Deposit/withdraw buttons, dialogs, transaction list → glass-neutral. Dialog internals → neutral.
+  - Home/Leaderboard/History: keep .glass (subtle themed, background shows through).
+  - Bottom nav: neutral blue active state (not themed).
+  - Converted all var(--theme-*) in Profile/Login/Register/Wallet to var(--neutral-*) or #2563EB.
+
+Stage Summary:
+- Player app: minimal 10% glass on themed content (Home/Leaderboard/History), neutral solid cards on Profile/Login/Register/Wallet dialogs. Themes (Cosmic Garou galaxy, Spider-Man, etc.) apply ONLY to background + themed content cards. Nav/dialogs/forms stay consistent white/gray regardless of theme.
+- Admin app: pure Tailwind, NO glass, clean SaaS-style (white cards, gray borders, blue/red/green buttons). Dark mode via dark: variants.
+- VLM ratings: Login 9/10, Home 8/10, Profile 9/10, Admin dashboard 8/10, Admin tournaments 8/10, Garou theme home 9/10, Garou theme profile (neutral) 9/10
+- Lint: 0 errors. Dev log: zero errors.
+- Theme scoping verified: Cosmic Garou background shows on Home, but Profile/nav/dialogs stay neutral white. Perfect separation.

@@ -109,7 +109,7 @@ export default function WalletScreen() {
     <div className="px-4 pb-28 pt-4">
       <h1
         className="mb-4 text-2xl font-black tracking-tight"
-        style={{ color: "var(--theme-text)" }}
+        style={{ color: "var(--neutral-text)" }}
       >
         {t("wallet")}
       </h1>
@@ -165,8 +165,8 @@ export default function WalletScreen() {
         <button
           type="button"
           onClick={() => setDepositOpen(true)}
-          className="glass hover-lift btn-glow flex items-center justify-center gap-2 rounded-2xl py-3 text-sm font-bold uppercase tracking-wider"
-          style={{ background: "var(--theme-primary)", color: "white" }}
+          className="glass-neutral flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold uppercase tracking-wider"
+          style={{ background: "#2563EB", color: "white" }}
         >
           <PlusIcon size={16} />
           {t("deposit")}
@@ -174,8 +174,8 @@ export default function WalletScreen() {
         <button
           type="button"
           onClick={() => setWithdrawOpen(true)}
-          className="glass hover-lift btn-glow flex items-center justify-center gap-2 rounded-2xl border-2 py-3 text-sm font-bold uppercase tracking-wider"
-          style={{ borderColor: "var(--theme-primary)", color: "var(--theme-primary)" }}
+          className="glass-neutral flex items-center justify-center gap-2 rounded-xl border-2 py-3 text-sm font-bold uppercase tracking-wider"
+          style={{ borderColor: "#2563EB", color: "#2563EB" }}
         >
           <ArrowRightIcon size={16} />
           {t("withdraw")}
@@ -184,17 +184,17 @@ export default function WalletScreen() {
 
       {/* Recent transactions */}
       <div>
-        <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-[var(--theme-subtext)]">
+        <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
           {t("recentTransactions")}
         </h2>
         {loading ? (
           <Skeleton className="h-32 w-full rounded-2xl" />
         ) : txs.length === 0 ? (
-          <div className="glass flex h-24 items-center justify-center rounded-2xl text-sm text-[var(--theme-subtext)]">
+          <div className="glass-neutral flex h-24 items-center justify-center rounded-2xl text-sm text-[var(--neutral-text-secondary)]">
             {t("noHistory")}
           </div>
         ) : (
-          <div className="glass overflow-hidden rounded-2xl">
+          <div className="glass-neutral overflow-hidden rounded-xl">
             <div className="tt-scroll max-h-80 overflow-y-auto">
               {txs.map((tx) => (
                 <TxRowItem key={tx.id} tx={tx} showUSD={showUSD} />
@@ -251,21 +251,21 @@ function TxRowItem({ tx, showUSD }: { tx: TxRow; showUSD: boolean }) {
           )}
         </div>
         <div>
-          <div className="text-xs font-bold uppercase text-[var(--theme-text)]">
+          <div className="text-xs font-bold uppercase text-[var(--neutral-text)]">
             {isDeposit ? t("deposit") : t("withdraw")}
           </div>
-          <div className="text-[10px] text-[var(--theme-subtext)]">
+          <div className="text-[10px] text-[var(--neutral-text-secondary)]">
             {fmtDate(tx.createdAt, useAppStore.getState().language)}
             {tx.method ? ` · ${tx.method}` : ""}
           </div>
         </div>
       </div>
       <div className="text-right">
-        <div className={`text-sm font-bold ${isDeposit ? "text-green-600" : "text-[var(--theme-text)]"}`}>
+        <div className={`text-sm font-bold ${isDeposit ? "text-green-600" : "text-[var(--neutral-text)]"}`}>
           {isDeposit ? "+" : "−"}
           {fmtAmount(amount, showUSD)}
         </div>
-        <div className="text-[10px] uppercase text-[var(--theme-subtext)]">
+        <div className="text-[10px] uppercase text-[var(--neutral-text-secondary)]">
           {isPending
             ? t("pending")
             : isApproved
@@ -364,10 +364,10 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="glass-strong max-h-[90vh] overflow-y-auto rounded-3xl tt-scroll">
         <DialogHeader>
-          <DialogTitle className="text-center text-lg font-black" style={{ color: "var(--theme-text)" }}>
+          <DialogTitle className="text-center text-lg font-black" style={{ color: "var(--neutral-text)" }}>
             {t("deposit")}
           </DialogTitle>
-          <DialogDescription className="text-center text-xs text-[var(--theme-subtext)]">
+          <DialogDescription className="text-center text-xs text-[var(--neutral-text-secondary)]">
             {t("depositFlow.step1")} → {t("depositFlow.step5")}
           </DialogDescription>
         </DialogHeader>
@@ -381,7 +381,7 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
                 s <= step ? "w-8" : "w-4"
               }`}
               style={{
-                background: s <= step ? "var(--theme-primary)" : "rgba(128,128,128,0.2)",
+                background: s <= step ? "#2563EB" : "var(--neutral-bg-tertiary)",
               }}
             />
           ))}
@@ -391,7 +391,7 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
         <div className="min-h-[180px]">
           {step === 1 && (
             <div className="space-y-2">
-              <p className="mb-2 text-center text-sm font-medium text-[var(--theme-text)]">
+              <p className="mb-2 text-center text-sm font-medium text-[var(--neutral-text)]">
                 {t("depositFlow.step1")}
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -405,8 +405,8 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
                     }}
                     className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-4 transition-all ${
                       method === m
-                        ? "border-[var(--theme-primary)]"
-                        : "border-transparent glass"
+                        ? "border-blue-600"
+                        : "border-transparent bg-[var(--neutral-bg-tertiary)]"
                     }`}
                   >
                     <div
@@ -426,14 +426,14 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
 
           {step === 2 && (
             <div className="space-y-3">
-              <p className="text-center text-sm font-medium text-[var(--theme-text)]">
+              <p className="text-center text-sm font-medium text-[var(--neutral-text)]">
                 {t("depositFlow.step2")} ({method})
               </p>
-              <div className="glass rounded-2xl p-4 text-center">
-                <div className="text-xs uppercase text-[var(--theme-subtext)]">
+              <div className="glass-neutral rounded-xl p-4 text-center">
+                <div className="text-xs uppercase text-[var(--neutral-text-secondary)]">
                   {method} Number
                 </div>
-                <div className="my-2 text-xl font-mono font-bold tracking-wider text-[var(--theme-text)]">
+                <div className="my-2 text-xl font-mono font-bold tracking-wider text-[var(--neutral-text)]">
                   {targetNumber || "—"}
                 </div>
                 <button
@@ -445,7 +445,7 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
                   {t("depositFlow.copyLast4")}
                 </button>
               </div>
-              <p className="px-2 text-center text-[10px] text-[var(--theme-subtext)]">
+              <p className="px-2 text-center text-[10px] text-[var(--neutral-text-secondary)]">
                 Send money via Send Money option. Keep the SMS Transaction ID for next step.
               </p>
             </div>
@@ -453,11 +453,11 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
 
           {step === 3 && (
             <div className="space-y-3">
-              <p className="text-center text-sm font-medium text-[var(--theme-text)]">
+              <p className="text-center text-sm font-medium text-[var(--neutral-text)]">
                 {t("depositFlow.step3")}
               </p>
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase text-[var(--theme-subtext)]">
+                <label className="mb-1 block text-xs font-semibold uppercase text-[var(--neutral-text-secondary)]">
                   {t("depositFlow.enterAmount")} (৳)
                 </label>
                 <Input
@@ -468,12 +468,12 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
                   placeholder={`${minDeposit}`}
                   className="h-12 rounded-xl text-base"
                 />
-                <p className="mt-1 text-[10px] text-[var(--theme-subtext)]">
+                <p className="mt-1 text-[10px] text-[var(--neutral-text-secondary)]">
                   {t("depositFlow.minDeposit")}
                 </p>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase text-[var(--theme-subtext)]">
+                <label className="mb-1 block text-xs font-semibold uppercase text-[var(--neutral-text-secondary)]">
                   {t("promoCode")}
                 </label>
                 <Input
@@ -489,11 +489,11 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
 
           {step === 4 && (
             <div className="space-y-3">
-              <p className="text-center text-sm font-medium text-[var(--theme-text)]">
+              <p className="text-center text-sm font-medium text-[var(--neutral-text)]">
                 {t("depositFlow.step4")}
               </p>
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase text-[var(--theme-subtext)]">
+                <label className="mb-1 block text-xs font-semibold uppercase text-[var(--neutral-text-secondary)]">
                   {t("depositFlow.enterTxId")}
                 </label>
                 <Input
@@ -504,21 +504,21 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
                   className="h-12 rounded-xl font-mono text-base"
                 />
               </div>
-              <div className="glass rounded-xl p-3 text-xs text-[var(--theme-subtext)]">
-                Amount: <span className="font-bold text-[var(--theme-text)]">৳{amt}</span>
-                {promo && <span> · Promo: <span className="font-bold text-[var(--theme-text)]">{promo}</span></span>}
+              <div className="glass-neutral rounded-lg p-3 text-xs text-[var(--neutral-text-secondary)]">
+                Amount: <span className="font-bold text-[var(--neutral-text)]">৳{amt}</span>
+                {promo && <span> · Promo: <span className="font-bold text-[var(--neutral-text)]">{promo}</span></span>}
               </div>
             </div>
           )}
 
           {step === 5 && (
             <div className="space-y-4">
-              <p className="text-center text-sm font-medium text-[var(--theme-text)]">
+              <p className="text-center text-sm font-medium text-[var(--neutral-text)]">
                 {t("depositFlow.step5")}
               </p>
               <SlideToVerify onComplete={handleSubmit} disabled={submitting} />
               {submitting && (
-                <p className="text-center text-xs text-[var(--theme-subtext)]">
+                <p className="text-center text-xs text-[var(--neutral-text-secondary)]">
                   <RefreshIcon size={12} className="mr-1 inline animate-spin" />
                   {t("depositFlow.processing")}
                 </p>
@@ -541,7 +541,7 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
             )}
             <Button
               className="btn-glow flex-1 rounded-xl text-white"
-              style={{ background: "var(--theme-primary)" }}
+              style={{ background: "#2563EB" }}
               onClick={next}
               disabled={step === 1 && !method}
             >
@@ -644,10 +644,10 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="glass-strong max-h-[90vh] overflow-y-auto rounded-3xl tt-scroll">
         <DialogHeader>
-          <DialogTitle className="text-center text-lg font-black" style={{ color: "var(--theme-text)" }}>
+          <DialogTitle className="text-center text-lg font-black" style={{ color: "var(--neutral-text)" }}>
             {t("withdraw")}
           </DialogTitle>
-          <DialogDescription className="text-center text-xs text-[var(--theme-subtext)]">
+          <DialogDescription className="text-center text-xs text-[var(--neutral-text-secondary)]">
             {t("depositFlow.step1")} → {t("depositFlow.step5")}
           </DialogDescription>
         </DialogHeader>
@@ -661,7 +661,7 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
                 s <= step ? "w-8" : "w-4"
               }`}
               style={{
-                background: s <= step ? "var(--theme-primary)" : "rgba(128,128,128,0.2)",
+                background: s <= step ? "#2563EB" : "var(--neutral-bg-tertiary)",
               }}
             />
           ))}
@@ -670,7 +670,7 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
         <div className="min-h-[180px]">
           {step === 1 && (
             <div className="space-y-2">
-              <p className="mb-2 text-center text-sm font-medium text-[var(--theme-text)]">
+              <p className="mb-2 text-center text-sm font-medium text-[var(--neutral-text)]">
                 {t("depositFlow.step1")}
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -684,8 +684,8 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
                     }}
                     className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-4 transition-all ${
                       method === m
-                        ? "border-[var(--theme-primary)]"
-                        : "border-transparent glass"
+                        ? "border-blue-600"
+                        : "border-transparent bg-[var(--neutral-bg-tertiary)]"
                     }`}
                   >
                     <div
@@ -705,14 +705,14 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
 
           {step === 2 && (
             <div className="space-y-3">
-              <p className="text-center text-sm font-medium text-[var(--theme-text)]">
+              <p className="text-center text-sm font-medium text-[var(--neutral-text)]">
                 {t("depositFlow.step2")} ({method})
               </p>
-              <div className="glass rounded-2xl p-4 text-center">
-                <div className="text-xs uppercase text-[var(--theme-subtext)]">
+              <div className="glass-neutral rounded-xl p-4 text-center">
+                <div className="text-xs uppercase text-[var(--neutral-text-secondary)]">
                   {method} Number
                 </div>
-                <div className="my-2 text-xl font-mono font-bold tracking-wider text-[var(--theme-text)]">
+                <div className="my-2 text-xl font-mono font-bold tracking-wider text-[var(--neutral-text)]">
                   {targetNumber || "—"}
                 </div>
                 <button
@@ -729,11 +729,11 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
 
           {step === 3 && (
             <div className="space-y-3">
-              <p className="text-center text-sm font-medium text-[var(--theme-text)]">
+              <p className="text-center text-sm font-medium text-[var(--neutral-text)]">
                 {t("withdrawFlow.step3")}
               </p>
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase text-[var(--theme-subtext)]">
+                <label className="mb-1 block text-xs font-semibold uppercase text-[var(--neutral-text-secondary)]">
                   {t("depositFlow.enterAmount")} (৳)
                 </label>
                 <Input
@@ -744,12 +744,12 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
                   placeholder={`${minWithdraw}`}
                   className="h-12 rounded-xl text-base"
                 />
-                <p className="mt-1 text-[10px] text-[var(--theme-subtext)]">
+                <p className="mt-1 text-[10px] text-[var(--neutral-text-secondary)]">
                   {t("withdrawFlow.minWithdraw")} · {t("balance")}: ৳{user?.balance ?? 0}
                 </p>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase text-[var(--theme-subtext)]">
+                <label className="mb-1 block text-xs font-semibold uppercase text-[var(--neutral-text-secondary)]">
                   {t("withdrawFlow.step3b")}
                 </label>
                 <Input
@@ -765,17 +765,17 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
 
           {step === 4 && (
             <div className="space-y-4">
-              <p className="text-center text-sm font-medium text-[var(--theme-text)]">
+              <p className="text-center text-sm font-medium text-[var(--neutral-text)]">
                 {t("depositFlow.step5")}
               </p>
-              <div className="glass rounded-xl p-3 text-xs text-[var(--theme-subtext)]">
-                Amount: <span className="font-bold text-[var(--theme-text)]">৳{amt}</span>
-                <span> · Method: <span className="font-bold text-[var(--theme-text)]">{method}</span></span>
-                <span> · Phone: <span className="font-bold text-[var(--theme-text)]">{phone}</span></span>
+              <div className="glass-neutral rounded-lg p-3 text-xs text-[var(--neutral-text-secondary)]">
+                Amount: <span className="font-bold text-[var(--neutral-text)]">৳{amt}</span>
+                <span> · Method: <span className="font-bold text-[var(--neutral-text)]">{method}</span></span>
+                <span> · Phone: <span className="font-bold text-[var(--neutral-text)]">{phone}</span></span>
               </div>
               <SlideToVerify onComplete={handleSubmit} disabled={submitting} />
               {submitting && (
-                <p className="text-center text-xs text-[var(--theme-subtext)]">
+                <p className="text-center text-xs text-[var(--neutral-text-secondary)]">
                   <RefreshIcon size={12} className="mr-1 inline animate-spin" />
                   {t("depositFlow.processing")}
                 </p>
@@ -797,7 +797,7 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
             )}
             <Button
               className="btn-glow flex-1 rounded-xl text-white"
-              style={{ background: "var(--theme-primary)" }}
+              style={{ background: "#2563EB" }}
               onClick={next}
               disabled={step === 1 && !method}
             >

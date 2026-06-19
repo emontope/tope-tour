@@ -5,11 +5,9 @@ import type { ReactNode } from "react";
 import { useAppStore, useT } from "@/lib/store";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -27,7 +25,7 @@ import {
   PlusIcon,
 } from "@/components/icons";
 import type { Mail } from "@/lib/types";
-import { fmtDateTime, NAVY, GREEN } from "./_helpers";
+import { fmtDateTime } from "./_helpers";
 
 interface SearchedUser {
   id: string;
@@ -145,17 +143,17 @@ export default function AdminMail() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-xl font-bold md:text-2xl" style={{ color: NAVY }}>
+        <h2 className="text-xl font-bold md:text-2xl text-gray-900 dark:text-gray-100">
           {t("mailSystem")}
         </h2>
-        <p className="text-xs text-[var(--theme-subtext)] md:text-sm">
+        <p className="text-xs text-gray-500 dark:text-gray-400 md:text-sm">
           {mails.length} {t("mail")}
         </p>
       </div>
 
       {/* Mobile tab switch */}
       <div className="md:hidden">
-        <div className="tt-scroll flex gap-1.5">
+        <div className="flex gap-1.5">
           {(["compose", "sent"] as const).map((tab) => {
             const active = mobileTab === tab;
             return (
@@ -163,10 +161,11 @@ export default function AdminMail() {
                 key={tab}
                 type="button"
                 onClick={() => setMobileTab(tab)}
-                className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
-                  active ? "text-white shadow-md" : "bg-black/5 text-[var(--theme-subtext)] dark:bg-white/10"
+                className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                  active
+                    ? "bg-blue-600 text-white"
+                    : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400"
                 }`}
-                style={active ? { background: NAVY } : undefined}
               >
                 {t(tab)}
               </button>
@@ -178,11 +177,11 @@ export default function AdminMail() {
       <div className="grid gap-4 md:grid-cols-2">
         {/* Compose pane */}
         <section
-          className={`glass space-y-3 p-4 md:p-5 ${
+          className={`space-y-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 shadow-sm md:p-5 ${
             mobileTab === "compose" ? "" : "hidden md:block"
           }`}
         >
-          <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--theme-subtext)]">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
             {t("compose")}
           </h3>
 
@@ -190,39 +189,38 @@ export default function AdminMail() {
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold">{t("player")}</Label>
             {recipient ? (
-              <div className="flex items-center gap-2 rounded-lg border border-black/10 bg-black/5 p-2 dark:border-white/10 dark:bg-white/10">
+              <div className="flex items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 p-2">
                 <Avatar className="size-8 shrink-0">
                   {recipient.avatarUrl ? (
                     <AvatarImage src={recipient.avatarUrl} alt={recipient.name} />
                   ) : null}
-                  <AvatarFallback style={{ background: NAVY, color: "#fff" }}>
+                  <AvatarFallback className="bg-blue-600 text-white">
                     {(recipient.name || "?").slice(0, 1).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{recipient.name}</p>
-                  <p className="truncate text-[10px] text-[var(--theme-subtext)]">
+                  <p className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{recipient.name}</p>
+                  <p className="truncate text-[10px] text-gray-500 dark:text-gray-400">
                     @{recipient.username} · {recipient.ttid}
                   </p>
                 </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-8 px-2 text-red-600"
+                <button
+                  type="button"
                   onClick={() => {
                     setRecipient(null);
                     setSearchQ("");
                   }}
+                  className="inline-flex h-8 items-center rounded-lg px-2 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors"
                 >
                   {t("cancel")}
-                </Button>
+                </button>
               </div>
             ) : (
               <>
                 <div className="relative">
                   <SearchIcon
                     size={14}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-subtext)]"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                   />
                   <Input
                     value={searchQ}
@@ -232,9 +230,9 @@ export default function AdminMail() {
                   />
                 </div>
                 {searching ? (
-                  <Skeleton className="h-16 w-full rounded-xl" />
+                  <Skeleton className="h-16 w-full rounded-lg" />
                 ) : searchResults.length > 0 ? (
-                  <ul className="tt-scroll max-h-48 space-y-1 overflow-y-auto">
+                  <ul className="max-h-48 space-y-1 overflow-y-auto">
                     {searchResults.map((u) => (
                       <li key={u.id}>
                         <button
@@ -244,17 +242,17 @@ export default function AdminMail() {
                             setSearchQ(u.name);
                             setSearchResults([]);
                           }}
-                          className="flex w-full items-center gap-2 rounded-lg p-2 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+                          className="flex w-full items-center gap-2 rounded-lg p-2 text-left transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
                         >
                           <Avatar className="size-7 shrink-0">
                             {u.avatarUrl ? <AvatarImage src={u.avatarUrl} alt={u.name} /> : null}
-                            <AvatarFallback style={{ background: NAVY, color: "#fff" }}>
+                            <AvatarFallback className="bg-blue-600 text-white">
                               {(u.name || "?").slice(0, 1).toUpperCase()}
                             </AvatarFallback>
                           </Avatar>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-semibold">{u.name}</p>
-                            <p className="truncate text-[10px] text-[var(--theme-subtext)]">
+                            <p className="truncate text-xs font-semibold text-gray-900 dark:text-gray-100">{u.name}</p>
+                            <p className="truncate text-[10px] text-gray-500 dark:text-gray-400">
                               @{u.username} · {u.ttid}
                             </p>
                           </div>
@@ -288,66 +286,66 @@ export default function AdminMail() {
             />
           </div>
 
-          <Button
+          <button
+            type="button"
             disabled={sending || !recipient}
             onClick={sendMail}
-            className="btn-glow w-full gap-2 text-white"
-            style={{ background: NAVY }}
+            className="inline-flex w-full items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {sending ? t("loading") : (
               <>
                 <MailIcon size={16} /> {t("send")}
               </>
             )}
-          </Button>
+          </button>
         </section>
 
         {/* Sent list pane */}
         <section
-          className={`glass space-y-3 p-4 md:p-5 ${
+          className={`space-y-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 shadow-sm md:p-5 ${
             mobileTab === "sent" ? "" : "hidden md:block"
           }`}
         >
-          <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--theme-subtext)]">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
             {t("mail")} · {mails.length}
           </h3>
           {loading ? (
             <div className="space-y-2">
               {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-20 w-full rounded-xl" />
+                <Skeleton key={i} className="h-20 w-full rounded-lg" />
               ))}
             </div>
           ) : mails.length === 0 ? (
             <EmptyState Icon={MailIcon} message={t("noMail")} />
           ) : (
-            <ul className="tt-scroll max-h-[60vh] space-y-2 overflow-y-auto pr-1">
+            <ul className="max-h-[60vh] space-y-2 overflow-y-auto pr-1">
               {mails.map((m) => {
                 const recipientName = (m as any).recipient?.name || "—";
                 const recipientUsername = (m as any).recipient?.username || "";
                 return (
                   <li
                     key={m.id}
-                    className="rounded-xl border border-black/5 bg-white/40 p-3 dark:border-white/10 dark:bg-white/5"
+                    className="rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 p-3"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-semibold" style={{ color: NAVY }}>
+                      <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
                         {m.title}
                       </p>
                       {m.read ? (
-                        <Badge variant="outline" className="border-transparent bg-green-100 text-[10px] text-green-700">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-green-100 px-1.5 py-0.5 text-[10px] font-semibold text-green-800 dark:bg-green-900/30 dark:text-green-400">
                           <CheckIcon size={10} /> Read
-                        </Badge>
+                        </span>
                       ) : (
-                        <Badge variant="outline" className="border-transparent bg-amber-100 text-[10px] text-amber-700">
+                        <span className="inline-flex items-center rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/30 dark:text-amber-400">
                           Unread
-                        </Badge>
+                        </span>
                       )}
                     </div>
-                    <p className="mt-1 line-clamp-2 text-xs text-[var(--theme-subtext)]">{m.body}</p>
-                    <div className="mt-2 flex items-center justify-between text-[10px] text-[var(--theme-subtext)]">
+                    <p className="mt-1 line-clamp-2 text-xs text-gray-500 dark:text-gray-400">{m.body}</p>
+                    <div className="mt-2 flex items-center justify-between text-[10px] text-gray-500 dark:text-gray-400">
                       <span>
                         {t("from")}:{" "}
-                        <b style={{ color: NAVY }}>
+                        <b className="text-gray-900 dark:text-gray-100">
                           {m.sender?.name || "System"}
                         </b>{" "}
                         → {recipientName} {recipientUsername ? `@${recipientUsername}` : ""}
@@ -379,13 +377,10 @@ function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-black/5 text-[var(--theme-subtext)] dark:bg-white/10">
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100 text-gray-400 dark:bg-gray-800">
         <Icon size={24} />
       </div>
-      <p className="text-xs text-[var(--theme-subtext)]">{message}</p>
+      <p className="text-xs text-gray-500 dark:text-gray-400">{message}</p>
     </div>
   );
 }
-
-// GREEN is used implicitly elsewhere — keep reference
-void GREEN;

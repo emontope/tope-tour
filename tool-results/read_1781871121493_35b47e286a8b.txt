@@ -1,0 +1,1040 @@
+     1→"use client";
+     2→
+     3→import { useCallback, useEffect, useMemo, useState } from "react";
+     4→import type { ReactNode } from "react";
+     5→import { useAppStore, useT } from "@/lib/store";
+     6→import { api, formatTaka } from "@/lib/api";
+     7→import { useToast } from "@/hooks/use-toast";
+     8→import { Button } from "@/components/ui/button";
+     9→import { Input } from "@/components/ui/input";
+    10→import { Label } from "@/components/ui/label";
+    11→import { Textarea } from "@/components/ui/textarea";
+    12→import { Switch } from "@/components/ui/switch";
+    13→import { Badge } from "@/components/ui/badge";
+    14→import { Skeleton } from "@/components/ui/skeleton";
+    15→import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+    16→import { Progress } from "@/components/ui/progress";
+    17→import {
+    18→  Select,
+    19→  SelectTrigger,
+    20→  SelectValue,
+    21→  SelectContent,
+    22→  SelectItem,
+    23→} from "@/components/ui/select";
+    24→import {
+    25→  Dialog,
+    26→  DialogContent,
+    27→  DialogHeader,
+    28→  DialogTitle,
+    29→  DialogDescription,
+    30→  DialogFooter,
+    31→} from "@/components/ui/dialog";
+    32→import {
+    33→  AlertDialog,
+    34→  AlertDialogAction,
+    35→  AlertDialogCancel,
+    36→  AlertDialogContent,
+    37→  AlertDialogDescription,
+    38→  AlertDialogFooter,
+    39→  AlertDialogHeader,
+    40→  AlertDialogTitle,
+    41→} from "@/components/ui/alert-dialog";
+    42→import {
+    43→  PlusIcon,
+    44→  SearchIcon,
+    45→  EditIcon,
+    46→  TrashIcon,
+    47→  BanIcon,
+    48→  FlagIcon,
+    49→  CheckIcon,
+    50→  RefreshIcon,
+    51→  UsersIcon,
+    52→  CalendarIcon,
+    53→  ClockIcon,
+    54→  MapPinIcon,
+    55→  GamepadIcon,
+    56→} from "@/components/icons";
+    57→import type { Tournament, TournamentType, TournamentStatus } from "@/lib/types";
+    58→import {
+    59→  fmtDateTime,
+    60→  toDateInput,
+    61→  toTimeInput,
+    62→  combineDateTime,
+    63→  NAVY,
+    64→  GREEN,
+    65→  AMBER,
+    66→  RED,
+    67→  BLUE,
+    68→} from "./_helpers";
+    69→
+    70→const STATUS_TABS: { id: string; labelKey: string; status?: TournamentStatus }[] = [
+    71→  { id: "all", labelKey: "all" },
+    72→  { id: "upcoming", labelKey: "upcoming", status: "upcoming" },
+    73→  { id: "active", labelKey: "active", status: "active" },
+    74→  { id: "completed", labelKey: "completed", status: "completed" },
+    75→  { id: "cancelled", labelKey: "cancelled", status: "cancelled" },
+    76→];
+    77→
+    78→const TYPE_TABS: { id: string; labelKey: string }[] = [
+    79→  { id: "all", labelKey: "all" },
+    80→  { id: "BR", labelKey: "battleRoyale" },
+    81→  { id: "CS", labelKey: "clashSquad" },
+    82→  { id: "LW", labelKey: "loneWolf" },
+    83→  { id: "1v1", labelKey: "oneVsOne" },
+    84→];
+    85→
+    86→const STATUS_COLOR: Record<string, string> = {
+    87→  upcoming: BLUE,
+    88→  active: GREEN,
+    89→  completed: "#6B7280",
+    90→  cancelled: RED,
+    91→};
+    92→
+    93→interface Player {
+    94→  id: string;
+    95→  userId: string;
+    96→  createdAt: string;
+    97→  user: {
+    98→    id: string;
+    99→    ttid: string;
+   100→    name: string;
+   101→    username: string;
+   102→    email: string;
+   103→    phone: string | null;
+   104→    proStatus: string;
+   105→    avatarUrl: string | null;
+   106→  };
+   107→}
+   108→
+   109→export default function AdminTournaments() {
+   110→  const t = useT();
+   111→  const user = useAppStore((s) => s.user);
+   112→  const lang = useAppStore((s) => s.language);
+   113→  const { toast } = useToast();
+   114→
+   115→  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+   116→  const [loading, setLoading] = useState(true);
+   117→  const [statusTab, setStatusTab] = useState<string>("all");
+   118→  const [typeTab, setTypeTab] = useState<string>("all");
+   119→  const [search, setSearch] = useState("");
+   120→
+   121→  // Dialog states
+   122→  const [editing, setEditing] = useState<Tournament | null>(null);
+   123→  const [createOpen, setCreateOpen] = useState(false);
+   124→  const [playersOpen, setPlayersOpen] = useState<Tournament | null>(null);
+   125→  const [cancelTarget, setCancelTarget] = useState<Tournament | null>(null);
+   126→  const [deleteTarget, setDeleteTarget] = useState<Tournament | null>(null);
+   127→
+   128→  const fetchList = useCallback(async () => {
+   129→    setLoading(true);
+   130→    try {
+   131→      const res: any = await api.get("/api/tournaments");
+   132→      setTournaments(res?.tournaments || []);
+   133→    } catch {
+   134→      setTournaments([]);
+   135→    } finally {
+   136→      setLoading(false);
+   137→    }
+   138→  }, []);
+   139→
+   140→  useEffect(() => {
+   141→    fetchList();
+   142→  }, [fetchList]);
+   143→
+   144→  const filtered = useMemo(() => {
+   145→    let list = tournaments;
+   146→    if (statusTab !== "all") list = list.filter((x) => x.status === statusTab);
+   147→    if (typeTab !== "all") list = list.filter((x) => x.type === typeTab);
+   148→    if (search.trim()) {
+   149→      const q = search.trim().toLowerCase();
+   150→      list = list.filter(
+   151→        (x) =>
+   152→          x.name.toLowerCase().includes(q) ||
+   153→          x.map.toLowerCase().includes(q) ||
+   154→          x.type.toLowerCase().includes(q)
+   155→      );
+   156→    }
+   157→    return list;
+   158→  }, [tournaments, statusTab, typeTab, search]);
+   159→
+   160→  const handleAction = async (
+   161→    tournament: Tournament,
+   162→    action: "reveal" | "complete" | "cancel" | "duplicate"
+   163→  ) => {
+   164→    try {
+   165→      if (action === "duplicate") {
+   166→        const payload = {
+   167→          name: `${tournament.name} (copy)`,
+   168→          description: tournament.description,
+   169→          type: tournament.type,
+   170→          map: tournament.map,
+   171→          startDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+   172→          prizePool: tournament.prizePool,
+   173→          entryFee: tournament.entryFee,
+   174→          totalSlots: tournament.totalSlots,
+   175→          bannerUrl: tournament.bannerUrl,
+   176→          roomId: tournament.roomId,
+   177→          roomPassword: tournament.roomPassword,
+   178→          status: "upcoming",
+   179→        };
+   180→        await api.post("/api/tournaments", payload);
+   181→        toast({
+   182→          title: t("success"),
+   183→          description: `${tournament.name} (copy) created`,
+   184→        });
+   185→      } else {
+   186→        await api.post(`/api/tournaments/${tournament.id}/${action}`);
+   187→        toast({
+   188→          title: t("success"),
+   189→          description:
+   190→            action === "reveal"
+   191→              ? t("revealRoom")
+   192→              : action === "complete"
+   193→              ? t("markCompleted")
+   194→              : t("cancelTournament"),
+   195→        });
+   196→      }
+   197→      await fetchList();
+   198→    } catch (e: any) {
+   199→      toast({ title: t("error"), description: e?.message || "Failed", variant: "destructive" });
+   200→    }
+   201→  };
+   202→
+   203→  const handleDelete = async () => {
+   204→    if (!deleteTarget) return;
+   205→    try {
+   206→      await api.delete(`/api/tournaments/${deleteTarget.id}`);
+   207→      toast({ title: t("success"), description: t("delete") });
+   208→      setDeleteTarget(null);
+   209→      await fetchList();
+   210→    } catch (e: any) {
+   211→      toast({ title: t("error"), description: e?.message || "Failed", variant: "destructive" });
+   212→    }
+   213→  };
+   214→
+   215→  const handleCancel = async () => {
+   216→    if (!cancelTarget) return;
+   217→    try {
+   218→      await api.post(`/api/tournaments/${cancelTarget.id}/cancel`);
+   219→      toast({ title: t("success"), description: t("cancelTournament") });
+   220→      setCancelTarget(null);
+   221→      await fetchList();
+   222→    } catch (e: any) {
+   223→      toast({ title: t("error"), description: e?.message || "Failed", variant: "destructive" });
+   224→    }
+   225→  };
+   226→
+   227→  return (
+   228→    <div className="space-y-5">
+   229→      {/* Header */}
+   230→      <div className="flex flex-wrap items-center justify-between gap-3">
+   231→        <div>
+   232→          <h2 className="text-xl font-bold md:text-2xl" style={{ color: NAVY }}>
+   233→            {t("tournaments")}
+   234→          </h2>
+   235→          <p className="text-xs text-[var(--theme-subtext)] md:text-sm">
+   236→            {filtered.length} / {tournaments.length}
+   237→          </p>
+   238→        </div>
+   239→        <Button
+   240→          onClick={() => {
+   241→            setEditing(null);
+   242→            setCreateOpen(true);
+   243→          }}
+   244→          className="btn-glow gap-2 text-white"
+   245→          style={{ background: NAVY }}
+   246→        >
+   247→          <PlusIcon size={16} />
+   248→          {t("create")}
+   249→        </Button>
+   250→      </div>
+   251→
+   252→      {/* Filter tabs */}
+   253→      <div className="space-y-2">
+   254→        <FilterTabs
+   255→          tabs={STATUS_TABS}
+   256→          active={statusTab}
+   257→          onChange={setStatusTab}
+   258→          t={t}
+   259→        />
+   260→        <div className="flex flex-wrap items-center gap-2">
+   261→          <FilterTabs
+   262→            tabs={TYPE_TABS}
+   263→            active={typeTab}
+   264→            onChange={setTypeTab}
+   265→            t={t}
+   266→            compact
+   267→          />
+   268→          <div className="relative ml-auto w-full sm:w-64">
+   269→            <SearchIcon
+   270→              size={14}
+   271→              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-subtext)]"
+   272→            />
+   273→            <Input
+   274→              value={search}
+   275→              onChange={(e) => setSearch(e.target.value)}
+   276→              placeholder={t("search")}
+   277→              className="pl-9"
+   278→            />
+   279→          </div>
+   280→        </div>
+   281→      </div>
+   282→
+   283→      {/* List */}
+   284→      {loading ? (
+   285→        <div className="grid gap-3 md:grid-cols-2">
+   286→          {Array.from({ length: 4 }).map((_, i) => (
+   287→            <Skeleton key={i} className="h-44 w-full rounded-2xl" />
+   288→          ))}
+   289→        </div>
+   290→      ) : filtered.length === 0 ? (
+   291→        <EmptyState Icon={GamepadIcon} message={t("noData")} />
+   292→      ) : (
+   293→        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+   294→          {filtered.map((tour) => (
+   295→            <TournamentCard
+   296→              key={tour.id}
+   297→              tournament={tour}
+   298→              lang={lang}
+   299→              onEdit={() => {
+   300→                setEditing(tour);
+   301→                setCreateOpen(true);
+   302→              }}
+   303→              onPlayers={() => setPlayersOpen(tour)}
+   304→              onReveal={() => handleAction(tour, "reveal")}
+   305→              onComplete={() => handleAction(tour, "complete")}
+   306→              onCancel={() => setCancelTarget(tour)}
+   307→              onDuplicate={() => handleAction(tour, "duplicate")}
+   308→              onDelete={() => setDeleteTarget(tour)}
+   309→              t={t}
+   310→            />
+   311→          ))}
+   312→        </div>
+   313→      )}
+   314→
+   315→      {/* Create/Edit dialog */}
+   316→      <TournamentFormDialog
+   317→        open={createOpen}
+   318→        onOpenChange={(v) => {
+   319→          setCreateOpen(v);
+   320→          if (!v) setEditing(null);
+   321→        }}
+   322→        editing={editing}
+   323→        onSaved={async () => {
+   324→          setCreateOpen(false);
+   325→          setEditing(null);
+   326→          await fetchList();
+   327→        }}
+   328→      />
+   329→
+   330→      {/* Players dialog */}
+   331→      <PlayersDialog
+   332→        tournament={playersOpen}
+   333→        onOpenChange={(v) => {
+   334→          if (!v) setPlayersOpen(null);
+   335→        }}
+   336→        onKicked={async () => {
+   337→          await fetchList();
+   338→          if (playersOpen) {
+   339→            setPlayersOpen({ ...playersOpen });
+   340→          }
+   341→        }}
+   342→      />
+   343→
+   344→      {/* Cancel alert */}
+   345→      <AlertDialog open={!!cancelTarget} onOpenChange={(v) => !v && setCancelTarget(null)}>
+   346→        <AlertDialogContent className="glass-strong">
+   347→          <AlertDialogHeader>
+   348→            <AlertDialogTitle>{t("cancelTournament")}</AlertDialogTitle>
+   349→            <AlertDialogDescription>
+   350→              {t("confirmDelete")} {cancelTarget?.name}
+   351→            </AlertDialogDescription>
+   352→          </AlertDialogHeader>
+   353→          <AlertDialogFooter>
+   354→            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+   355→            <AlertDialogAction
+   356→              onClick={handleCancel}
+   357→              className="bg-red-600 text-white hover:bg-red-700"
+   358→            >
+   359→              {t("yes")}
+   360→            </AlertDialogAction>
+   361→          </AlertDialogFooter>
+   362→        </AlertDialogContent>
+   363→      </AlertDialog>
+   364→
+   365→      {/* Delete alert */}
+   366→      <AlertDialog open={!!deleteTarget} onOpenChange={(v) => !v && setDeleteTarget(null)}>
+   367→        <AlertDialogContent className="glass-strong">
+   368→          <AlertDialogHeader>
+   369→            <AlertDialogTitle>{t("delete")}</AlertDialogTitle>
+   370→            <AlertDialogDescription>
+   371→              {t("confirmDelete")} {deleteTarget?.name}
+   372→            </AlertDialogDescription>
+   373→          </AlertDialogHeader>
+   374→          <AlertDialogFooter>
+   375→            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+   376→            <AlertDialogAction
+   377→              onClick={handleDelete}
+   378→              className="bg-red-600 text-white hover:bg-red-700"
+   379→            >
+   380→              {t("delete")}
+   381→            </AlertDialogAction>
+   382→          </AlertDialogFooter>
+   383→        </AlertDialogContent>
+   384→      </AlertDialog>
+   385→
+   386→      {/* Silence unused warnings */}
+   387→      <span className="hidden">{user?.id}</span>
+   388→    </div>
+   389→  );
+   390→}
+   391→
+   392→// ---------- Filter tabs ----------
+   393→function FilterTabs({
+   394→  tabs,
+   395→  active,
+   396→  onChange,
+   397→  t,
+   398→  compact,
+   399→}: {
+   400→  tabs: { id: string; labelKey: string }[];
+   401→  active: string;
+   402→  onChange: (id: string) => void;
+   403→  t: (k: string) => string;
+   404→  compact?: boolean;
+   405→}) {
+   406→  return (
+   407→    <div className="tt-scroll flex gap-1.5 overflow-x-auto pb-1">
+   408→      {tabs.map((tab) => {
+   409→        const isActive = active === tab.id;
+   410→        return (
+   411→          <button
+   412→            key={tab.id}
+   413→            type="button"
+   414→            onClick={() => onChange(tab.id)}
+   415→            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
+   416→              compact ? "md:text-[11px]" : ""
+   417→            } ${
+   418→              isActive
+   419→                ? "text-white shadow-md"
+   420→                : "bg-black/5 text-[var(--theme-subtext)] hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/20"
+   421→            }`}
+   422→            style={isActive ? { background: NAVY } : undefined}
+   423→          >
+   424→            {t(tab.labelKey)}
+   425→          </button>
+   426→        );
+   427→      })}
+   428→    </div>
+   429→  );
+   430→}
+   431→
+   432→// ---------- Tournament Card ----------
+   433→function TournamentCard({
+   434→  tournament,
+   435→  lang,
+   436→  onEdit,
+   437→  onPlayers,
+   438→  onReveal,
+   439→  onComplete,
+   440→  onCancel,
+   441→  onDuplicate,
+   442→  onDelete,
+   443→  t,
+   444→}: {
+   445→  tournament: Tournament;
+   446→  lang: string;
+   447→  onEdit: () => void;
+   448→  onPlayers: () => void;
+   449→  onReveal: () => void;
+   450→  onComplete: () => void;
+   451→  onCancel: () => void;
+   452→  onDuplicate: () => void;
+   453→  onDelete: () => void;
+   454→  t: (k: string) => string;
+   455→}) {
+   456→  const pct =
+   457→    tournament.totalSlots > 0
+   458→      ? Math.min(100, (tournament.filledSlots / tournament.totalSlots) * 100)
+   459→      : 0;
+   460→  const status = tournament.status;
+   461→  const statusColor = STATUS_COLOR[status] || NAVY;
+   462→
+   463→  return (
+   464→    <div className="glass hover-lift flex flex-col gap-3 p-4">
+   465→      {/* Top row: name + type badge */}
+   466→      <div className="flex items-start justify-between gap-2">
+   467→        <div className="min-w-0 flex-1">
+   468→          <h3 className="truncate text-base font-bold" style={{ color: NAVY }}>
+   469→            {tournament.name}
+   470→          </h3>
+   471→          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--theme-subtext)]">
+   472→            <span className="inline-flex items-center gap-1">
+   473→              <MapPinIcon size={12} /> {tournament.map}
+   474→            </span>
+   475→            <span className="inline-flex items-center gap-1">
+   476→              <CalendarIcon size={12} /> {fmtDateTime(tournament.startDate, lang)}
+   477→            </span>
+   478→          </div>
+   479→        </div>
+   480→        <Badge
+   481→          variant="outline"
+   482→          className="shrink-0 border-transparent text-white"
+   483→          style={{ background: NAVY }}
+   484→        >
+   485→          {tournament.type}
+   486→        </Badge>
+   487→      </div>
+   488→
+   489→      {/* Description */}
+   490→      {tournament.description ? (
+   491→        <p className="line-clamp-2 text-xs text-[var(--theme-subtext)]">
+   492→          {tournament.description}
+   493→        </p>
+   494→      ) : null}
+   495→
+   496→      {/* Stats */}
+   497→      <div className="grid grid-cols-2 gap-2 text-xs">
+   498→        <div className="rounded-xl bg-black/5 p-2 dark:bg-white/10">
+   499→          <p className="text-[10px] uppercase tracking-wider text-[var(--theme-subtext)]">
+   500→            {t("prizePool")}
+   501→          </p>
+   502→          <p className="font-bold text-green-600">{formatTaka(tournament.prizePool)}</p>
+   503→        </div>
+   504→        <div className="rounded-xl bg-black/5 p-2 dark:bg-white/10">
+   505→          <p className="text-[10px] uppercase tracking-wider text-[var(--theme-subtext)]">
+   506→            {t("entryFee")}
+   507→          </p>
+   508→          <p className="font-bold" style={{ color: AMBER }}>
+   509→            {formatTaka(tournament.entryFee)}
+   510→          </p>
+   511→        </div>
+   512→      </div>
+   513→
+   514→      {/* Slots */}
+   515→      <div>
+   516→        <div className="mb-1 flex items-center justify-between text-[11px] font-semibold">
+   517→          <span className="text-[var(--theme-subtext)]">{t("slots")}</span>
+   518→          <span style={{ color: NAVY }}>
+   519→            {tournament.filledSlots}/{tournament.totalSlots}
+   520→          </span>
+   521→        </div>
+   522→        <Progress value={pct} className="h-2" />
+   523→      </div>
+   524→
+   525→      {/* Status + room */}
+   526→      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+   527→        <span
+   528→          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold text-white"
+   529→          style={{ background: statusColor }}
+   530→        >
+   531→          <ClockIcon size={10} /> {t(status)}
+   532→        </span>
+   533→        {tournament.roomRevealed && (
+   534→          <span
+   535→            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold text-white"
+   536→            style={{ background: GREEN }}
+   537→          >
+   538→            <CheckIcon size={10} /> Room
+   539→          </span>
+   540→        )}
+   541→      </div>
+   542→
+   543→      {/* Actions */}
+   544→      <div className="mt-1 flex flex-wrap items-center gap-1.5 border-t border-black/5 pt-3 dark:border-white/10">
+   545→        <Button size="sm" variant="ghost" className="h-8 gap-1 px-2" onClick={onEdit}>
+   546→          <EditIcon size={14} /> {t("edit")}
+   547→        </Button>
+   548→        <Button size="sm" variant="ghost" className="h-8 gap-1 px-2" onClick={onPlayers}>
+   549→          <UsersIcon size={14} /> {t("registeredPlayers")}
+   550→        </Button>
+   551→        {status === "upcoming" && (
+   552→          <Button
+   553→            size="sm"
+   554→            variant="ghost"
+   555→            className="h-8 gap-1 px-2 text-blue-600"
+   556→            onClick={onReveal}
+   557→            title={t("revealRoom")}
+   558→          >
+   559→            <RefreshIcon size={14} /> {t("revealRoom")}
+   560→          </Button>
+   561→        )}
+   562→        {(status === "upcoming" || status === "active") && (
+   563→          <Button
+   564→            size="sm"
+   565→            variant="ghost"
+   566→            className="h-8 gap-1 px-2 text-green-600"
+   567→            onClick={onComplete}
+   568→            title={t("markCompleted")}
+   569→          >
+   570→            <CheckIcon size={14} /> {t("completed")}
+   571→          </Button>
+   572→        )}
+   573→        {status !== "cancelled" && status !== "completed" && (
+   574→          <Button
+   575→            size="sm"
+   576→            variant="ghost"
+   577→            className="h-8 gap-1 px-2 text-red-600"
+   578→            onClick={onCancel}
+   579→            title={t("cancelTournament")}
+   580→          >
+   581→            <BanIcon size={14} /> {t("cancel")}
+   582→          </Button>
+   583→        )}
+   584→        <Button
+   585→          size="sm"
+   586→          variant="ghost"
+   587→          className="h-8 gap-1 px-2 text-amber-600"
+   588→          onClick={onDuplicate}
+   589→          title={t("duplicate")}
+   590→        >
+   591→          <FlagIcon size={14} /> {t("duplicate")}
+   592→        </Button>
+   593→        <Button
+   594→          size="sm"
+   595→          variant="ghost"
+   596→          className="h-8 gap-1 px-2 text-red-600"
+   597→          onClick={onDelete}
+   598→          title={t("delete")}
+   599→        >
+   600→          <TrashIcon size={14} />
+   601→        </Button>
+   602→      </div>
+   603→    </div>
+   604→  );
+   605→}
+   606→
+   607→// ---------- Tournament Form Dialog ----------
+   608→interface FormState {
+   609→  name: string;
+   610→  description: string;
+   611→  type: TournamentType;
+   612→  map: string;
+   613→  startDate: string;
+   614→  startTime: string;
+   615→  prizePool: string;
+   616→  entryFee: string;
+   617→  totalSlots: string;
+   618→  status: TournamentStatus;
+   619→  roomId: string;
+   620→  roomPassword: string;
+   621→  bannerUrl: string;
+   622→}
+   623→
+   624→function emptyForm(): FormState {
+   625→  const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
+   626→  return {
+   627→    name: "",
+   628→    description: "",
+   629→    type: "BR",
+   630→    map: "Bermuda",
+   631→    startDate: toDateInput(d.toISOString()),
+   632→    startTime: "20:00",
+   633→    prizePool: "1000",
+   634→    entryFee: "50",
+   635→    totalSlots: "48",
+   636→    status: "upcoming",
+   637→    roomId: "",
+   638→    roomPassword: "",
+   639→    bannerUrl: "",
+   640→  };
+   641→}
+   642→
+   643→function formFromTournament(t: Tournament): FormState {
+   644→  return {
+   645→    name: t.name,
+   646→    description: t.description || "",
+   647→    type: t.type,
+   648→    map: t.map,
+   649→    startDate: toDateInput(t.startDate),
+   650→    startTime: toTimeInput(t.startDate),
+   651→    prizePool: String(t.prizePool),
+   652→    entryFee: String(t.entryFee),
+   653→    totalSlots: String(t.totalSlots),
+   654→    status: t.status,
+   655→    roomId: t.roomId || "",
+   656→    roomPassword: t.roomPassword || "",
+   657→    bannerUrl: t.bannerUrl || "",
+   658→  };
+   659→}
+   660→
+   661→function TournamentFormDialog({
+   662→  open,
+   663→  onOpenChange,
+   664→  editing,
+   665→  onSaved,
+   666→}: {
+   667→  open: boolean;
+   668→  onOpenChange: (v: boolean) => void;
+   669→  editing: Tournament | null;
+   670→  onSaved: () => void;
+   671→}) {
+   672→  const t = useT();
+   673→  const { toast } = useToast();
+   674→  const [form, setForm] = useState<FormState>(emptyForm);
+   675→  const [saving, setSaving] = useState(false);
+   676→
+   677→  // Reset on open
+   678→  useEffect(() => {
+   679→    if (open) {
+   680→      setForm(editing ? formFromTournament(editing) : emptyForm());
+   681→    }
+   682→  }, [open, editing]);
+   683→
+   684→  const set = <K extends keyof FormState>(k: K, v: FormState[K]) => {
+   685→    setForm((prev) => ({ ...prev, [k]: v }));
+   686→  };
+   687→
+   688→  const submit = async () => {
+   689→    if (!form.name.trim() || !form.map.trim() || !form.totalSlots) {
+   690→      toast({ title: t("error"), description: "Name, map, slots required", variant: "destructive" });
+   691→      return;
+   692→    }
+   693→    setSaving(true);
+   694→    try {
+   695→      const payload = {
+   696→        name: form.name.trim(),
+   697→        description: form.description.trim() || null,
+   698→        type: form.type,
+   699→        map: form.map.trim(),
+   700→        startDate: combineDateTime(form.startDate, form.startTime),
+   701→        prizePool: Number(form.prizePool) || 0,
+   702→        entryFee: Number(form.entryFee) || 0,
+   703→        totalSlots: Number(form.totalSlots) || 0,
+   704→        status: form.status,
+   705→        roomId: form.roomId.trim() || null,
+   706→        roomPassword: form.roomPassword.trim() || null,
+   707→        bannerUrl: form.bannerUrl.trim() || null,
+   708→      };
+   709→      if (editing) {
+   710→        await api.patch(`/api/tournaments/${editing.id}`, payload);
+   711→        toast({ title: t("success"), description: t("update") });
+   712→      } else {
+   713→        await api.post("/api/tournaments", payload);
+   714→        toast({ title: t("success"), description: t("create") });
+   715→      }
+   716→      onSaved();
+   717→    } catch (e: any) {
+   718→      toast({ title: t("error"), description: e?.message || "Failed", variant: "destructive" });
+   719→    } finally {
+   720→      setSaving(false);
+   721→    }
+   722→  };
+   723→
+   724→  return (
+   725→    <Dialog open={open} onOpenChange={onOpenChange}>
+   726→      <DialogContent className="glass-strong max-h-[90vh] max-w-2xl overflow-y-auto">
+   727→        <DialogHeader>
+   728→          <DialogTitle style={{ color: NAVY }}>
+   729→            {editing ? t("edit") : t("create")} · {t("tournaments")}
+   730→          </DialogTitle>
+   731→          <DialogDescription>{t("tournaments")}</DialogDescription>
+   732→        </DialogHeader>
+   733→
+   734→        <div className="grid gap-3 md:grid-cols-2">
+   735→          <Field label={t("tournamentName")} className="md:col-span-2">
+   736→            <Input
+   737→              value={form.name}
+   738→              onChange={(e) => set("name", e.target.value)}
+   739→              placeholder="BD Pro League #1"
+   740→            />
+   741→          </Field>
+   742→
+   743→          <Field label={t("description")} className="md:col-span-2">
+   744→            <Textarea
+   745→              value={form.description}
+   746→              onChange={(e) => set("description", e.target.value)}
+   747→              rows={2}
+   748→              placeholder="..."
+   749→            />
+   750→          </Field>
+   751→
+   752→          <Field label={t("type")}>
+   753→            <Select value={form.type} onValueChange={(v) => set("type", v as TournamentType)}>
+   754→              <SelectTrigger className="w-full">
+   755→                <SelectValue />
+   756→              </SelectTrigger>
+   757→              <SelectContent>
+   758→                <SelectItem value="BR">{t("battleRoyale")}</SelectItem>
+   759→                <SelectItem value="CS">{t("clashSquad")}</SelectItem>
+   760→                <SelectItem value="LW">{t("loneWolf")}</SelectItem>
+   761→                <SelectItem value="1v1">{t("oneVsOne")}</SelectItem>
+   762→              </SelectContent>
+   763→            </Select>
+   764→          </Field>
+   765→
+   766→          <Field label={t("map")}>
+   767→            <Input value={form.map} onChange={(e) => set("map", e.target.value)} />
+   768→          </Field>
+   769→
+   770→          <Field label={t("startDate")}>
+   771→            <Input
+   772→              type="date"
+   773→              value={form.startDate}
+   774→              onChange={(e) => set("startDate", e.target.value)}
+   775→            />
+   776→          </Field>
+   777→
+   778→          <Field label={t("startTime")}>
+   779→            <Input
+   780→              type="time"
+   781→              value={form.startTime}
+   782→              onChange={(e) => set("startTime", e.target.value)}
+   783→            />
+   784→          </Field>
+   785→
+   786→          <Field label={t("prizePool")}>
+   787→            <Input
+   788→              type="number"
+   789→              value={form.prizePool}
+   790→              onChange={(e) => set("prizePool", e.target.value)}
+   791→            />
+   792→          </Field>
+   793→
+   794→          <Field label={t("entryFee")}>
+   795→            <Input
+   796→              type="number"
+   797→              value={form.entryFee}
+   798→              onChange={(e) => set("entryFee", e.target.value)}
+   799→            />
+   800→          </Field>
+   801→
+   802→          <Field label={t("totalSlots")}>
+   803→            <Input
+   804→              type="number"
+   805→              value={form.totalSlots}
+   806→              onChange={(e) => set("totalSlots", e.target.value)}
+   807→            />
+   808→          </Field>
+   809→
+   810→          <Field label={t("status")}>
+   811→            <Select
+   812→              value={form.status}
+   813→              onValueChange={(v) => set("status", v as TournamentStatus)}
+   814→            >
+   815→              <SelectTrigger className="w-full">
+   816→                <SelectValue />
+   817→              </SelectTrigger>
+   818→              <SelectContent>
+   819→                <SelectItem value="upcoming">{t("upcoming")}</SelectItem>
+   820→                <SelectItem value="active">{t("active")}</SelectItem>
+   821→                <SelectItem value="completed">{t("completed")}</SelectItem>
+   822→                <SelectItem value="cancelled">{t("cancelled")}</SelectItem>
+   823→              </SelectContent>
+   824→            </Select>
+   825→          </Field>
+   826→
+   827→          <Field label={t("roomId")}>
+   828→            <Input value={form.roomId} onChange={(e) => set("roomId", e.target.value)} />
+   829→          </Field>
+   830→
+   831→          <Field label={t("roomPassword")}>
+   832→            <Input
+   833→              value={form.roomPassword}
+   834→              onChange={(e) => set("roomPassword", e.target.value)}
+   835→            />
+   836→          </Field>
+   837→
+   838→          <Field label={t("imageUrl")} className="md:col-span-2">
+   839→            <Input
+   840→              value={form.bannerUrl}
+   841→              onChange={(e) => set("bannerUrl", e.target.value)}
+   842→              placeholder="https://..."
+   843→            />
+   844→          </Field>
+   845→        </div>
+   846→
+   847→        <DialogFooter>
+   848→          <Button variant="outline" onClick={() => onOpenChange(false)}>
+   849→            {t("cancel")}
+   850→          </Button>
+   851→          <Button disabled={saving} onClick={submit} style={{ background: NAVY }} className="text-white">
+   852→            {saving ? t("loading") : editing ? t("update") : t("create")}
+   853→          </Button>
+   854→        </DialogFooter>
+   855→      </DialogContent>
+   856→    </Dialog>
+   857→  );
+   858→}
+   859→
+   860→// ---------- Players dialog ----------
+   861→function PlayersDialog({
+   862→  tournament,
+   863→  onOpenChange,
+   864→  onKicked,
+   865→}: {
+   866→  tournament: Tournament | null;
+   867→  onOpenChange: (v: boolean) => void;
+   868→  onKicked: () => void;
+   869→}) {
+   870→  const t = useT();
+   871→  const lang = useAppStore((s) => s.language);
+   872→  const { toast } = useToast();
+   873→  const [players, setPlayers] = useState<Player[]>([]);
+   874→  const [loading, setLoading] = useState(false);
+   875→  const [kickTarget, setKickTarget] = useState<Player | null>(null);
+   876→
+   877→  const fetchPlayers = useCallback(async () => {
+   878→    if (!tournament) return;
+   879→    setLoading(true);
+   880→    try {
+   881→      const res: any = await api.get(`/api/tournaments/${tournament.id}/players`);
+   882→      setPlayers(res?.players || []);
+   883→    } catch {
+   884→      setPlayers([]);
+   885→    } finally {
+   886→      setLoading(false);
+   887→    }
+   888→  }, [tournament]);
+   889→
+   890→  useEffect(() => {
+   891→    if (tournament) {
+   892→      fetchPlayers();
+   893→    } else {
+   894→      setPlayers([]);
+   895→    }
+   896→  }, [tournament, fetchPlayers]);
+   897→
+   898→  const handleKick = async () => {
+   899→    if (!tournament || !kickTarget) return;
+   900→    try {
+   901→      await api.delete(
+   902→        `/api/tournaments/${tournament.id}/players/${kickTarget.userId}`
+   903→      );
+   904→      toast({ title: t("success"), description: `${t("kick")} · ${kickTarget.user.username}` });
+   905→      setKickTarget(null);
+   906→      await fetchPlayers();
+   907→      onKicked();
+   908→    } catch (e: any) {
+   909→      toast({ title: t("error"), description: e?.message || "Failed", variant: "destructive" });
+   910→    }
+   911→  };
+   912→
+   913→  return (
+   914→    <Dialog open={!!tournament} onOpenChange={onOpenChange}>
+   915→      <DialogContent className="glass-strong max-h-[90vh] max-w-2xl overflow-y-auto">
+   916→        <DialogHeader>
+   917→          <DialogTitle style={{ color: NAVY }}>
+   918→            {t("registeredPlayers")} · {tournament?.name}
+   919→          </DialogTitle>
+   920→          <DialogDescription>
+   921→            {tournament?.filledSlots ?? 0} / {tournament?.totalSlots ?? 0}
+   922→          </DialogDescription>
+   923→        </DialogHeader>
+   924→
+   925→        {loading ? (
+   926→          <div className="space-y-2">
+   927→            {Array.from({ length: 3 }).map((_, i) => (
+   928→              <Skeleton key={i} className="h-16 w-full rounded-xl" />
+   929→            ))}
+   930→          </div>
+   931→        ) : players.length === 0 ? (
+   932→          <EmptyState Icon={UsersIcon} message={t("noPlayers")} />
+   933→        ) : (
+   934→          <ul className="tt-scroll max-h-[60vh] space-y-2 overflow-y-auto pr-1">
+   935→            {players.map((p) => (
+   936→              <li
+   937→                key={p.id}
+   938→                className="flex items-center gap-3 rounded-xl border border-black/5 bg-white/40 p-3 dark:border-white/10 dark:bg-white/5"
+   939→              >
+   940→                <Avatar className="size-10">
+   941→                  {p.user.avatarUrl ? (
+   942→                    <AvatarImage src={p.user.avatarUrl} alt={p.user.name} />
+   943→                  ) : null}
+   944→                  <AvatarFallback
+   945→                    style={{ background: NAVY, color: "#fff" }}
+   946→                  >
+   947→                    {(p.user.name || "?").slice(0, 1).toUpperCase()}
+   948→                  </AvatarFallback>
+   949→                </Avatar>
+   950→                <div className="min-w-0 flex-1">
+   951→                  <p className="truncate text-sm font-semibold">{p.user.name}</p>
+   952→                  <p className="truncate text-xs text-[var(--theme-subtext)]">
+   953→                    @{p.user.username} · {p.user.ttid}
+   954→                  </p>
+   955→                  <p className="truncate text-[10px] text-[var(--theme-subtext)]">
+   956→                    {fmtDateTime(p.createdAt, lang)}
+   957→                  </p>
+   958→                </div>
+   959→                <Button
+   960→                  size="sm"
+   961→                  variant="ghost"
+   962→                  className="h-8 gap-1 px-2 text-red-600"
+   963→                  onClick={() => setKickTarget(p)}
+   964→                >
+   965→                  <BanIcon size={14} /> {t("kick")}
+   966→                </Button>
+   967→              </li>
+   968→            ))}
+   969→          </ul>
+   970→        )}
+   971→
+   972→        <DialogFooter>
+   973→          <Button variant="outline" onClick={() => onOpenChange(false)}>
+   974→            {t("close")}
+   975→          </Button>
+   976→        </DialogFooter>
+   977→      </DialogContent>
+   978→
+   979→      <AlertDialog
+   980→        open={!!kickTarget}
+   981→        onOpenChange={(v) => !v && setKickTarget(null)}
+   982→      >
+   983→        <AlertDialogContent className="glass-strong">
+   984→          <AlertDialogHeader>
+   985→            <AlertDialogTitle>{t("kick")}</AlertDialogTitle>
+   986→            <AlertDialogDescription>
+   987→              {t("confirmDelete")} {kickTarget?.user.username}
+   988→            </AlertDialogDescription>
+   989→          </AlertDialogHeader>
+   990→          <AlertDialogFooter>
+   991→            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+   992→            <AlertDialogAction
+   993→              onClick={handleKick}
+   994→              className="bg-red-600 text-white hover:bg-red-700"
+   995→            >
+   996→              {t("kick")}
+   997→            </AlertDialogAction>
+   998→          </AlertDialogFooter>
+   999→        </AlertDialogContent>
+  1000→      </AlertDialog>
+  1001→    </Dialog>
+  1002→  );
+  1003→}
+  1004→
+  1005→// ---------- Field wrapper ----------
+  1006→function Field({
+  1007→  label,
+  1008→  children,
+  1009→  className = "",
+  1010→}: {
+  1011→  label: string;
+  1012→  children: ReactNode;
+  1013→  className?: string;
+  1014→}) {
+  1015→  return (
+  1016→    <div className={`space-y-1.5 ${className}`}>
+  1017→      <Label className="text-xs font-semibold">{label}</Label>
+  1018→      {children}
+  1019→    </div>
+  1020→  );
+  1021→}
+  1022→
+  1023→// ---------- Empty state ----------
+  1024→function EmptyState({
+  1025→  Icon,
+  1026→  message,
+  1027→}: {
+  1028→  Icon: (props: any) => ReactNode;
+  1029→  message: string;
+  1030→}) {
+  1031→  return (
+  1032→    <div className="glass flex flex-col items-center justify-center gap-3 py-12 text-center">
+  1033→      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black/5 text-[var(--theme-subtext)] dark:bg-white/10">
+  1034→        <Icon size={28} />
+  1035→      </div>
+  1036→      <p className="text-sm text-[var(--theme-subtext)]">{message}</p>
+  1037→    </div>
+  1038→  );
+  1039→}
+  1040→

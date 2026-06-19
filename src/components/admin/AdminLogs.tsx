@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select";
 import { ActivityIcon } from "@/components/icons";
 import type { AdminLog } from "@/lib/types";
-import { fmtDateTime, NAVY, AMBER, RED, GREEN, BLUE } from "./_helpers";
+import { fmtDateTime } from "./_helpers";
 
 const ACTION_FILTERS: { id: string; label: string }[] = [
   { id: "all", label: "all" },
@@ -37,13 +37,47 @@ const ACTION_FILTERS: { id: string; label: string }[] = [
   { id: "banner_create", label: "Banner Create" },
 ];
 
-function actionColor(action: string): string {
-  if (action.includes("ban")) return RED;
-  if (action.includes("cancel") || action.includes("reject") || action.includes("delete") || action.includes("kick")) return RED;
-  if (action.includes("approve") || action.includes("success")) return GREEN;
-  if (action.includes("create") || action.includes("issue")) return BLUE;
-  if (action.includes("update")) return AMBER;
-  return NAVY;
+// Tailwind classes for action pill + accent + icon bg
+function actionClasses(action: string): { pill: string; icon: string; accent: string } {
+  if (
+    action.includes("ban") ||
+    action.includes("cancel") ||
+    action.includes("reject") ||
+    action.includes("delete") ||
+    action.includes("kick")
+  ) {
+    return {
+      pill: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400",
+      icon: "bg-red-600 text-white",
+      accent: "border-l-red-500",
+    };
+  }
+  if (action.includes("approve") || action.includes("success") || action.includes("unban")) {
+    return {
+      pill: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400",
+      icon: "bg-green-600 text-white",
+      accent: "border-l-green-500",
+    };
+  }
+  if (action.includes("create") || action.includes("issue")) {
+    return {
+      pill: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400",
+      icon: "bg-blue-600 text-white",
+      accent: "border-l-blue-500",
+    };
+  }
+  if (action.includes("update") || action.includes("adjust")) {
+    return {
+      pill: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400",
+      icon: "bg-amber-500 text-white",
+      accent: "border-l-amber-500",
+    };
+  }
+  return {
+    pill: "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300",
+    icon: "bg-gray-600 text-white",
+    accent: "border-l-gray-500",
+  };
 }
 
 export default function AdminLogs() {
@@ -83,17 +117,17 @@ export default function AdminLogs() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-xl font-bold md:text-2xl" style={{ color: NAVY }}>
+        <h2 className="text-xl font-bold md:text-2xl text-gray-900 dark:text-gray-100">
           {t("activityLog")}
         </h2>
-        <p className="text-xs text-[var(--theme-subtext)] md:text-sm">
+        <p className="text-xs text-gray-500 dark:text-gray-400 md:text-sm">
           {logs.length} {t("recentActivity")}
         </p>
       </div>
 
       {/* Filter */}
-      <div className="glass flex flex-col gap-3 p-3 md:flex-row md:items-center">
-        <Label className="text-xs font-semibold uppercase tracking-wider text-[var(--theme-subtext)]">
+      <div className="flex flex-col gap-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-3 shadow-sm md:flex-row md:items-center">
+        <Label className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
           {t("filter")}
         </Label>
         <Select value={actionFilter} onValueChange={setActionFilter}>
@@ -113,10 +147,10 @@ export default function AdminLogs() {
           {Object.entries(stats).map(([k, v]) => (
             <span
               key={k}
-              className="inline-flex items-center gap-1 rounded-full bg-black/5 px-2 py-0.5 font-semibold dark:bg-white/10"
+              className="inline-flex items-center gap-1 rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 font-semibold"
             >
-              <span className="capitalize text-[var(--theme-subtext)]">{k}</span>
-              <b style={{ color: NAVY }}>{v}</b>
+              <span className="capitalize text-gray-500 dark:text-gray-400">{k}</span>
+              <b className="text-gray-900 dark:text-gray-100">{v}</b>
             </span>
           ))}
         </div>
@@ -126,50 +160,47 @@ export default function AdminLogs() {
       {loading ? (
         <div className="space-y-2">
           {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 w-full rounded-xl" />
+            <Skeleton key={i} className="h-16 w-full rounded-lg" />
           ))}
         </div>
       ) : logs.length === 0 ? (
         <EmptyState Icon={ActivityIcon} message={t("noData")} />
       ) : (
-        <ul className="tt-scroll max-h-[calc(100vh-280px)] space-y-2 overflow-y-auto pr-1">
+        <ul className="max-h-[calc(100vh-280px)] space-y-2 overflow-y-auto pr-1">
           {logs.map((log) => {
-            const color = actionColor(log.action);
+            const cls = actionClasses(log.action);
             return (
               <li
                 key={log.id}
-                className="glass hover-lift flex items-start gap-3 p-3"
-                style={{ borderLeft: `4px solid ${color}` }}
+                className={`flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-800 border-l-4 bg-white dark:bg-gray-900 p-3 shadow-sm ${cls.accent}`}
               >
                 <div
-                  className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white"
-                  style={{ background: color }}
+                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${cls.icon}`}
                 >
                   <ActivityIcon size={14} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-bold" style={{ color: NAVY }}>
+                    <p className="text-sm font-bold text-gray-900 dark:text-gray-100">
                       {log.adminName}
                     </p>
                     <span
-                      className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold text-white"
-                      style={{ background: color }}
+                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${cls.pill}`}
                     >
                       {log.action}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-[var(--theme-subtext)]">
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                     {log.details || "—"}
                   </p>
                   {log.targetType && (
-                    <p className="mt-0.5 text-[10px] text-[var(--theme-subtext)]">
+                    <p className="mt-0.5 text-[10px] text-gray-500 dark:text-gray-400">
                       <span className="font-mono">{log.targetType}</span>
                       {log.targetId ? ` · ${log.targetId.slice(0, 12)}…` : ""}
                     </p>
                   )}
                 </div>
-                <time className="shrink-0 text-[10px] text-[var(--theme-subtext)]">
+                <time className="shrink-0 text-[10px] text-gray-500 dark:text-gray-400">
                   {fmtDateTime(log.createdAt, lang)}
                 </time>
               </li>
@@ -189,11 +220,11 @@ function EmptyState({
   message: string;
 }) {
   return (
-    <div className="glass flex flex-col items-center justify-center gap-3 py-12 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black/5 text-[var(--theme-subtext)] dark:bg-white/10">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 py-12 text-center shadow-sm">
+      <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-gray-100 text-gray-400 dark:bg-gray-800">
         <Icon size={28} />
       </div>
-      <p className="text-sm text-[var(--theme-subtext)]">{message}</p>
+      <p className="text-sm text-gray-500 dark:text-gray-400">{message}</p>
     </div>
   );
 }

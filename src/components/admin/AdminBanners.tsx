@@ -3,12 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useAppStore, useT } from "@/lib/store";
-import { api, formatTaka } from "@/lib/api";
+import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -36,7 +34,7 @@ import {
   MegaphoneIcon,
 } from "@/components/icons";
 import type { Banner } from "@/lib/types";
-import { fmtDate, toDatetimeLocal, NAVY, GREEN } from "./_helpers";
+import { fmtDate, toDatetimeLocal } from "./_helpers";
 
 export default function AdminBanners() {
   const t = useT();
@@ -124,29 +122,29 @@ export default function AdminBanners() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold md:text-2xl" style={{ color: NAVY }}>
+          <h2 className="text-xl font-bold md:text-2xl text-gray-900 dark:text-gray-100">
             {t("banners")}
           </h2>
-          <p className="text-xs text-[var(--theme-subtext)] md:text-sm">
+          <p className="text-xs text-gray-500 dark:text-gray-400 md:text-sm">
             {banners.length} {t("banners")}
           </p>
         </div>
-        <Button
+        <button
+          type="button"
           onClick={() => {
             setEditing(null);
             setCreateOpen(true);
           }}
-          className="btn-glow gap-2 text-white"
-          style={{ background: NAVY }}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
         >
           <PlusIcon size={16} /> {t("addBanner")}
-        </Button>
+        </button>
       </div>
 
       {/* Announcement editor */}
-      <div className="glass space-y-3 p-4 md:p-5">
+      <div className="space-y-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 shadow-sm md:p-5">
         <div className="flex items-center justify-between">
-          <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[var(--theme-subtext)]">
+          <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
             <MegaphoneIcon size={16} /> {t("announcement")}
           </h3>
           <div className="flex items-center gap-2">
@@ -162,21 +160,21 @@ export default function AdminBanners() {
           onChange={(e) => setAnnouncement(e.target.value)}
           placeholder={t("announcement")}
         />
-        <Button
+        <button
+          type="button"
           disabled={announcementSaving}
           onClick={saveAnnouncement}
-          style={{ background: NAVY }}
-          className="text-white"
+          className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
         >
           {announcementSaving ? t("loading") : t("save")}
-        </Button>
+        </button>
       </div>
 
       {/* Banner grid */}
       {loading ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-56 w-full rounded-2xl" />
+            <Skeleton key={i} className="h-56 w-full rounded-lg" />
           ))}
         </div>
       ) : banners.length === 0 ? (
@@ -184,8 +182,8 @@ export default function AdminBanners() {
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {banners.map((b) => (
-            <div key={b.id} className="glass hover-lift flex flex-col gap-3 overflow-hidden p-3">
-              <div className="relative aspect-video overflow-hidden rounded-xl bg-black/5 dark:bg-white/5">
+            <div key={b.id} className="flex flex-col gap-3 overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-3 shadow-sm transition hover:shadow-md">
+              <div className="relative aspect-video overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800">
                 <img
                   src={b.imageUrl}
                   alt={b.title || "Banner"}
@@ -193,8 +191,11 @@ export default function AdminBanners() {
                 />
                 <div className="absolute right-2 top-2">
                   <span
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
-                    style={{ background: b.active ? GREEN : "#9CA3AF" }}
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      b.active
+                        ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
+                        : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+                    }`}
                   >
                     {b.active ? t("active") : "Inactive"}
                   </span>
@@ -202,22 +203,22 @@ export default function AdminBanners() {
               </div>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold" style={{ color: NAVY }}>
+                  <p className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">
                     {b.title || "Untitled"}
                   </p>
-                  <p className="text-[10px] text-[var(--theme-subtext)]">
+                  <p className="text-[10px] text-gray-500 dark:text-gray-400">
                     {b.scheduleFrom
                       ? `${fmtDate(b.scheduleFrom, lang)} → ${
                           b.scheduleTo ? fmtDate(b.scheduleTo, lang) : "∞"
                         }`
                       : t("permanent")}
                   </p>
-                  <p className="text-[10px] text-[var(--theme-subtext)]">
-                    {t("order")}: <b style={{ color: NAVY }}>{b.order}</b>
+                  <p className="text-[10px] text-gray-500 dark:text-gray-400">
+                    {t("order")}: <b className="text-gray-900 dark:text-gray-100">{b.order}</b>
                   </p>
                 </div>
               </div>
-              <div className="flex items-center justify-between border-t border-black/5 pt-3 dark:border-white/10">
+              <div className="flex items-center justify-between border-t border-gray-200 dark:border-gray-800 pt-3">
                 <div className="flex items-center gap-2">
                   <Label className="text-xs">{t("active")}</Label>
                   <Switch
@@ -226,25 +227,23 @@ export default function AdminBanners() {
                   />
                 </div>
                 <div className="flex gap-1">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-8 gap-1 px-2"
+                  <button
+                    type="button"
                     onClick={() => {
                       setEditing(b);
                       setCreateOpen(true);
                     }}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
                   >
                     <EditIcon size={14} /> {t("edit")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-8 gap-1 px-2 text-red-600"
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setDeleteTarget(b)}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors"
                   >
                     <TrashIcon size={14} />
-                  </Button>
+                  </button>
                 </div>
               </div>
             </div>
@@ -270,7 +269,7 @@ export default function AdminBanners() {
         open={!!deleteTarget}
         onOpenChange={(v) => !v && setDeleteTarget(null)}
       >
-        <AlertDialogContent className="glass-strong">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("delete")}</AlertDialogTitle>
             <AlertDialogDescription>
@@ -382,9 +381,9 @@ function BannerFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-strong max-h-[90vh] max-w-xl overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle style={{ color: NAVY }}>
+          <DialogTitle>
             {editing ? t("edit") : t("addBanner")}
           </DialogTitle>
           <DialogDescription>{t("banners")}</DialogDescription>
@@ -401,7 +400,7 @@ function BannerFormDialog({
           </div>
 
           {form.imageUrl.trim() ? (
-            <div className="relative aspect-video overflow-hidden rounded-xl bg-black/5 dark:bg-white/5">
+            <div className="relative aspect-video overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800">
               <img
                 src={form.imageUrl}
                 alt="Preview"
@@ -459,7 +458,7 @@ function BannerFormDialog({
                 onChange={(e) => set("order", e.target.value)}
               />
             </div>
-            <div className="flex items-end justify-between rounded-lg bg-black/5 p-3 dark:bg-white/10">
+            <div className="flex items-end justify-between rounded-lg bg-gray-100 dark:bg-gray-800 p-3">
               <Label className="text-xs font-semibold">{t("active")}</Label>
               <Switch checked={form.active} onCheckedChange={(v) => set("active", v)} />
             </div>
@@ -467,12 +466,21 @@ function BannerFormDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition-colors"
+          >
             {t("cancel")}
-          </Button>
-          <Button disabled={saving} onClick={submit} style={{ background: NAVY }} className="text-white">
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={submit}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+          >
             {saving ? t("loading") : editing ? t("update") : t("create")}
-          </Button>
+          </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -487,11 +495,11 @@ function EmptyState({
   message: string;
 }) {
   return (
-    <div className="glass flex flex-col items-center justify-center gap-3 py-12 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black/5 text-[var(--theme-subtext)] dark:bg-white/10">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 py-12 text-center shadow-sm">
+      <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-gray-100 text-gray-400 dark:bg-gray-800">
         <Icon size={28} />
       </div>
-      <p className="text-sm text-[var(--theme-subtext)]">{message}</p>
+      <p className="text-sm text-gray-500 dark:text-gray-400">{message}</p>
     </div>
   );
 }

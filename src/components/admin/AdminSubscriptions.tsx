@@ -5,10 +5,8 @@ import type { ReactNode } from "react";
 import { useAppStore, useT } from "@/lib/store";
 import { api, formatTaka } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -32,7 +30,7 @@ import {
   SearchIcon,
 } from "@/components/icons";
 import type { Subscription } from "@/lib/types";
-import { fmtDate, toDateInput, NAVY, BLUE, GOLD, RED, GREEN } from "./_helpers";
+import { fmtDate, toDateInput } from "./_helpers";
 
 interface ListedSub extends Subscription {
   user?: { name: string; username: string; ttid: string };
@@ -45,6 +43,13 @@ interface SearchedUser {
   ttid: string;
   email: string;
   avatarUrl: string | null;
+}
+
+// Tailwind class strings for plan pill
+function planBadgeClass(plan: "pro" | "max"): string {
+  return plan === "max"
+    ? "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400"
+    : "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400";
 }
 
 export default function AdminSubscriptions() {
@@ -84,20 +89,20 @@ export default function AdminSubscriptions() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold md:text-2xl" style={{ color: NAVY }}>
+          <h2 className="text-xl font-bold md:text-2xl text-gray-900 dark:text-gray-100">
             {t("subscriptions")}
           </h2>
-          <p className="text-xs text-[var(--theme-subtext)] md:text-sm">
+          <p className="text-xs text-gray-500 dark:text-gray-400 md:text-sm">
             {t("currentSubscribers")} · {subs.length}
           </p>
         </div>
-        <Button
+        <button
+          type="button"
           onClick={() => setIssueOpen(true)}
-          className="btn-glow gap-2 text-white"
-          style={{ background: NAVY }}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
         >
           <PlusIcon size={16} /> {t("issueSubscription")}
-        </Button>
+        </button>
       </div>
 
       {/* Tabs */}
@@ -105,17 +110,18 @@ export default function AdminSubscriptions() {
         {(["pro", "max"] as const).map((id) => {
           const active = tab === id;
           const count = id === "pro" ? allProCount : allMaxCount;
-          const color = id === "pro" ? BLUE : GOLD;
           return (
             <button
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className="shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-all"
-              style={{
-                background: active ? color : "rgba(0,0,0,0.05)",
-                color: active ? "#fff" : "var(--theme-subtext)",
-              }}
+              className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                active
+                  ? id === "max"
+                    ? "bg-amber-500 text-white"
+                    : "bg-blue-600 text-white"
+                  : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700"
+              }`}
             >
               <CrownIcon size={12} className="mr-1 inline" /> {t(id)} · {count}
             </button>
@@ -126,7 +132,7 @@ export default function AdminSubscriptions() {
       {loading ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-32 w-full rounded-2xl" />
+            <Skeleton key={i} className="h-32 w-full rounded-lg" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
@@ -135,61 +141,68 @@ export default function AdminSubscriptions() {
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((s) => {
             const isExpired = new Date(s.expiryDate) < new Date();
-            const planColor = s.plan === "max" ? GOLD : BLUE;
             return (
-              <div key={s.id} className="glass hover-lift flex flex-col gap-3 p-4">
+              <div key={s.id} className="flex flex-col gap-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 shadow-sm transition hover:shadow-md">
                 <div className="flex items-start gap-3">
                   <Avatar className="size-11 shrink-0">
-                    <AvatarFallback style={{ background: planColor, color: "#fff" }}>
+                    <AvatarFallback
+                      className={
+                        s.plan === "max"
+                          ? "bg-amber-500 text-white"
+                          : "bg-blue-600 text-white"
+                      }
+                    >
                       {(s.user?.name || "?").slice(0, 1).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold" style={{ color: NAVY }}>
+                    <p className="truncate text-sm font-bold text-gray-900 dark:text-gray-100">
                       {s.user?.name || "—"}
                     </p>
-                    <p className="truncate text-xs text-[var(--theme-subtext)]">
+                    <p className="truncate text-xs text-gray-500 dark:text-gray-400">
                       @{s.user?.username || "—"} · {s.user?.ttid || "—"}
                     </p>
                   </div>
-                  <Badge
-                    variant="outline"
-                    className="border-transparent text-white"
-                    style={{ background: planColor }}
-                  >
+                  <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold ${planBadgeClass(s.plan)}`}>
                     {s.plan.toUpperCase()}
-                  </Badge>
+                  </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-[11px]">
-                  <div className="rounded-lg bg-black/5 p-2 dark:bg-white/10">
-                    <p className="text-[10px] uppercase tracking-wider text-[var(--theme-subtext)]">
+                  <div className="rounded-lg bg-gray-100 dark:bg-gray-800 p-2">
+                    <p className="text-[10px] uppercase tracking-wider text-gray-500 dark:text-gray-400">
                       {t("date")}
                     </p>
-                    <p className="font-bold" style={{ color: NAVY }}>
+                    <p className="font-bold text-gray-900 dark:text-gray-100">
                       {fmtDate(s.purchaseDate, lang)}
                     </p>
                   </div>
-                  <div className="rounded-lg bg-black/5 p-2 dark:bg-white/10">
-                    <p className="text-[10px] uppercase tracking-wider text-[var(--theme-subtext)]">
+                  <div className="rounded-lg bg-gray-100 dark:bg-gray-800 p-2">
+                    <p className="text-[10px] uppercase tracking-wider text-gray-500 dark:text-gray-400">
                       {t("expiryDate")}
                     </p>
                     <p
-                      className="font-bold"
-                      style={{ color: isExpired ? RED : NAVY }}
+                      className={`font-bold ${
+                        isExpired
+                          ? "text-red-600 dark:text-red-400"
+                          : "text-gray-900 dark:text-gray-100"
+                      }`}
                     >
                       {fmtDate(s.expiryDate, lang)}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-black/5 pt-3 dark:border-white/10">
-                  <span className="text-xs text-[var(--theme-subtext)]">
+                <div className="flex items-center justify-between border-t border-gray-200 dark:border-gray-800 pt-3">
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
                     {formatTaka(s.amount)}
                   </span>
                   <span
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
-                    style={{ background: s.active && !isExpired ? GREEN : "#9CA3AF" }}
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      s.active && !isExpired
+                        ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
+                        : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+                    }`}
                   >
                     {s.active && !isExpired ? t("active") : "Expired"}
                   </span>
@@ -301,41 +314,40 @@ function IssueDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-strong max-w-md">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle style={{ color: NAVY }}>{t("issueSubscription")}</DialogTitle>
+          <DialogTitle>{t("issueSubscription")}</DialogTitle>
           <DialogDescription>{t("subscriptions")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
           {/* Recipient picker */}
           {recipient ? (
-            <div className="flex items-center gap-2 rounded-lg border border-black/10 bg-black/5 p-2 dark:border-white/10 dark:bg-white/10">
+            <div className="flex items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 p-2">
               <Avatar className="size-8 shrink-0">
                 {recipient.avatarUrl ? (
                   <AvatarImage src={recipient.avatarUrl} alt={recipient.name} />
                 ) : null}
-                <AvatarFallback style={{ background: NAVY, color: "#fff" }}>
+                <AvatarFallback className="bg-blue-600 text-white">
                   {(recipient.name || "?").slice(0, 1).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{recipient.name}</p>
-                <p className="truncate text-[10px] text-[var(--theme-subtext)]">
+                <p className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{recipient.name}</p>
+                <p className="truncate text-[10px] text-gray-500 dark:text-gray-400">
                   @{recipient.username} · {recipient.ttid}
                 </p>
               </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-8 px-2 text-red-600"
+              <button
+                type="button"
                 onClick={() => {
                   setRecipient(null);
                   setSearchQ("");
                 }}
+                className="inline-flex h-8 items-center rounded-lg px-2 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors"
               >
                 {t("cancel")}
-              </Button>
+              </button>
             </div>
           ) : (
             <div className="space-y-1.5">
@@ -343,7 +355,7 @@ function IssueDialog({
               <div className="relative">
                 <SearchIcon
                   size={14}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-subtext)]"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                 />
                 <Input
                   value={searchQ}
@@ -353,9 +365,9 @@ function IssueDialog({
                 />
               </div>
               {searching ? (
-                <Skeleton className="h-16 w-full rounded-xl" />
+                <Skeleton className="h-16 w-full rounded-lg" />
               ) : results.length > 0 ? (
-                <ul className="tt-scroll max-h-48 space-y-1 overflow-y-auto">
+                <ul className="max-h-48 space-y-1 overflow-y-auto">
                   {results.map((u) => (
                     <li key={u.id}>
                       <button
@@ -365,19 +377,19 @@ function IssueDialog({
                           setSearchQ(u.name);
                           setResults([]);
                         }}
-                        className="flex w-full items-center gap-2 rounded-lg p-2 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+                        className="flex w-full items-center gap-2 rounded-lg p-2 text-left transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
                       >
                         <Avatar className="size-7 shrink-0">
                           {u.avatarUrl ? (
                             <AvatarImage src={u.avatarUrl} alt={u.name} />
                           ) : null}
-                          <AvatarFallback style={{ background: NAVY, color: "#fff" }}>
+                          <AvatarFallback className="bg-blue-600 text-white">
                             {(u.name || "?").slice(0, 1).toUpperCase()}
                           </AvatarFallback>
                         </Avatar>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-semibold">{u.name}</p>
-                          <p className="truncate text-[10px] text-[var(--theme-subtext)]">
+                          <p className="truncate text-xs font-semibold text-gray-900 dark:text-gray-100">{u.name}</p>
+                          <p className="truncate text-[10px] text-gray-500 dark:text-gray-400">
                             @{u.username} · {u.ttid}
                           </p>
                         </div>
@@ -415,12 +427,21 @@ function IssueDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition-colors"
+          >
             {t("cancel")}
-          </Button>
-          <Button disabled={saving || !recipient} onClick={submit} style={{ background: NAVY }} className="text-white">
+          </button>
+          <button
+            type="button"
+            disabled={saving || !recipient}
+            onClick={submit}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
             {saving ? t("loading") : t("issue")}
-          </Button>
+          </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -435,11 +456,11 @@ function EmptyState({
   message: string;
 }) {
   return (
-    <div className="glass flex flex-col items-center justify-center gap-3 py-12 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black/5 text-[var(--theme-subtext)] dark:bg-white/10">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 py-12 text-center shadow-sm">
+      <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-gray-100 text-gray-400 dark:bg-gray-800">
         <Icon size={28} />
       </div>
-      <p className="text-sm text-[var(--theme-subtext)]">{message}</p>
+      <p className="text-sm text-gray-500 dark:text-gray-400">{message}</p>
     </div>
   );
 }

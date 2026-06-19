@@ -280,53 +280,89 @@
   }
 }
 
-/* ====== APPLE LIQUID GLASS ====== */
+/* ====== NEUTRAL PALETTE (theme-independent, for forms/dialogs/nav) ====== */
+:root {
+  --neutral-bg: #FFFFFF;
+  --neutral-bg-secondary: #F9FAFB;
+  --neutral-bg-tertiary: #F3F4F6;
+  --neutral-border: #E5E7EB;
+  --neutral-border-strong: #D1D5DB;
+  --neutral-text: #111827;
+  --neutral-text-secondary: #6B7280;
+  --neutral-text-tertiary: #9CA3AF;
+  --neutral-input: #F9FAFB;
+  --neutral-accent: #2563EB;
+  --neutral-accent-hover: #1D4ED8;
+}
+.dark {
+  --neutral-bg: #1F2937;
+  --neutral-bg-secondary: #111827;
+  --neutral-bg-tertiary: #374151;
+  --neutral-border: #374151;
+  --neutral-border-strong: #4B5563;
+  --neutral-text: #F9FAFB;
+  --neutral-text-secondary: #9CA3AF;
+  --neutral-text-tertiary: #6B7280;
+  --neutral-input: #374151;
+  --neutral-accent: #3B82F6;
+  --neutral-accent-hover: #2563EB;
+}
+
+/* ====== SUBTLE GLASS (player themed content — 10% opacity, light blur) ====== */
+/* Used for: Home match cards, Leaderboard, History — themed background shows through */
 .glass {
-  background: rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  border-radius: 20px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
               box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .glass:active {
   transform: scale(0.985);
 }
-.dark .glass,
-[data-theme="neon"] .glass,
-[data-theme="spiderman"] .glass,
-[data-theme="garou"] .glass {
-  background: rgba(30, 30, 30, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-}
-[data-theme="ocean"] .glass {
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(0, 102, 204, 0.15);
-}
+/* Light themes: clean white card (subtle, not heavy) */
+[data-theme="default"]:not(.dark) .glass,
+[data-theme="ocean"] .glass,
 [data-theme="lambo"] .glass {
-  background: rgba(255, 255, 255, 0.65);
-  border: 1px solid rgba(255, 182, 217, 0.5);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+/* Default dark mode: subtle dark glass */
+.dark .glass {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
-.glass-strong {
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(30px) saturate(200%);
-  -webkit-backdrop-filter: blur(30px) saturate(200%);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  border-radius: 20px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-              box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+/* ====== NEUTRAL SOLID CARD (theme-independent — forms, dialogs, profile, nav) ====== */
+/* Always white/gray regardless of theme. Consistent, clean, professional. */
+.glass-neutral {
+  background: var(--neutral-bg);
+  border: 1px solid var(--neutral-border);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
-.dark .glass-strong,
-[data-theme="neon"] .glass-strong,
-[data-theme="spiderman"] .glass-strong,
-[data-theme="garou"] .glass-strong {
-  background: rgba(20, 20, 20, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+.glass-neutral:active {
+  transform: scale(0.985);
+}
+.glass-neutral-strong {
+  background: var(--neutral-bg);
+  border: 1px solid var(--neutral-border);
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+/* Keep glass-strong for backward compat — now uses neutral solid */
+.glass-strong {
+  background: var(--neutral-bg);
+  border: 1px solid var(--neutral-border);
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
 }
 
 /* ====== ANIMATIONS ====== */
@@ -436,13 +472,14 @@
   animation: badge-glow 2s ease-in-out infinite, badge-rotate 4s ease-in-out infinite;
 }
 
-/* Neon glow pulse for theme 2 */
+/* Neon glow pulse for theme 2 — subtle border glow on themed cards */
 [data-theme="neon"] .glass {
-  animation: neon-pulse 3s ease-in-out infinite;
+  box-shadow: 0 0 6px rgba(157, 0, 255, 0.2), 0 2px 8px rgba(0,0,0,0.3);
+  border-color: rgba(157, 0, 255, 0.3);
 }
 @keyframes neon-pulse {
-  0%, 100% { box-shadow: 0 0 8px rgba(157, 0, 255, 0.3), 0 8px 32px rgba(0,0,0,0.4); }
-  50% { box-shadow: 0 0 24px rgba(157, 0, 255, 0.6), 0 8px 32px rgba(0,0,0,0.4); }
+  0%, 100% { box-shadow: 0 0 8px rgba(157, 0, 255, 0.3), 0 2px 8px rgba(0,0,0,0.3); }
+  50% { box-shadow: 0 0 16px rgba(157, 0, 255, 0.5), 0 2px 8px rgba(0,0,0,0.3); }
 }
 
 /* Ocean wave background */
@@ -632,7 +669,7 @@
   animation: nav-pop 0.3s ease-out forwards;
 }
 
-/* ====== MODERN MAJESTIC BOTTOM NAV ====== */
+/* ====== MODERN MAJESTIC BOTTOM NAV (neutral — not affected by theme) ====== */
 .tt-nav-item {
   position: relative;
   display: flex;
@@ -644,9 +681,9 @@
   padding: 8px 6px;
   border-radius: 14px;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  opacity: 0.6;
+  opacity: 0.55;
   transform: scale(0.95);
-  color: #B0B0B0;
+  color: var(--neutral-text-secondary);
 }
 .tt-nav-item .tt-nav-icon {
   transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
@@ -660,22 +697,18 @@
   transition: font-weight 0.3s ease, color 0.3s ease;
   white-space: nowrap;
 }
-/* Active state: liquid glass card behind tab */
+/* Active state: neutral accent card (theme-independent) */
 .tt-nav-item.tt-nav-active {
   opacity: 1;
   transform: scale(1);
-  background: linear-gradient(135deg, rgba(11, 13, 85, 0.7), rgba(0, 81, 142, 0.5));
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 8px 24px rgba(0, 81, 142, 0.25),
-              0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+  background: var(--neutral-accent);
+  border: 1px solid transparent;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
   color: #FFFFFF;
 }
 .tt-nav-item.tt-nav-active .tt-nav-icon {
   transform: scale(1.15);
-  filter: drop-shadow(0 0 8px rgba(0, 81, 142, 0.6))
-          drop-shadow(0 0 4px rgba(255, 255, 255, 0.4));
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.4));
 }
 .tt-nav-item.tt-nav-active .tt-nav-label {
   font-weight: 800;
@@ -690,24 +723,8 @@
   height: 3px;
   width: 24px;
   border-radius: 2px;
-  background: linear-gradient(90deg, #0B0D55 0%, #00518E 100%);
-  box-shadow: 0 0 8px rgba(0, 81, 142, 0.6);
-}
-/* For dark themes, lighten the gradient */
-.dark .tt-nav-item.tt-nav-active,
-[data-theme="neon"] .tt-nav-item.tt-nav-active,
-[data-theme="spiderman"] .tt-nav-item.tt-nav-active,
-[data-theme="garou"] .tt-nav-item.tt-nav-active {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.08));
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-}
-.dark .tt-nav-underline,
-[data-theme="neon"] .tt-nav-underline,
-[data-theme="spiderman"] .tt-nav-underline,
-[data-theme="garou"] .tt-nav-underline {
-  background: linear-gradient(90deg, #C77DFF 0%, #0096FF 100%);
-  box-shadow: 0 0 10px rgba(199, 125, 255, 0.7);
+  background: var(--neutral-accent);
+  box-shadow: 0 0 6px rgba(37, 99, 235, 0.5);
 }
 /* Press feedback */
 .tt-nav-item:active {

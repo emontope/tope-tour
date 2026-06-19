@@ -5,11 +5,9 @@ import type { ReactNode } from "react";
 import { useAppStore, useT } from "@/lib/store";
 import { api, formatTaka } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -37,15 +35,16 @@ import {
   CrownIcon,
 } from "@/components/icons";
 import type { RedeemCode } from "@/lib/types";
-import { fmtDate, toDateInput, NAVY, GREEN, AMBER, RED } from "./_helpers";
+import { fmtDate, toDateInput } from "./_helpers";
 
-function statusOf(c: RedeemCode): { label: string; color: string } {
-  if (!c.active) return { label: "Inactive", color: "#9CA3AF" };
+// Tailwind class strings for redeem status pill
+function statusOf(c: RedeemCode): { label: string; cls: string } {
+  if (!c.active) return { label: "Inactive", cls: "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300" };
   if (c.expiry && new Date(c.expiry) < new Date())
-    return { label: "Expired", color: RED };
+    return { label: "Expired", cls: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400" };
   if (c.usageLimit > 0 && c.usedCount >= c.usageLimit)
-    return { label: "Used Up", color: AMBER };
-  return { label: "Active", color: GREEN };
+    return { label: "Used Up", cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400" };
+  return { label: "Active", cls: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" };
 }
 
 export default function AdminRedeemCodes() {
@@ -91,29 +90,29 @@ export default function AdminRedeemCodes() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold md:text-2xl" style={{ color: NAVY }}>
+          <h2 className="text-xl font-bold md:text-2xl text-gray-900 dark:text-gray-100">
             {t("redeemCodes")}
           </h2>
-          <p className="text-xs text-[var(--theme-subtext)] md:text-sm">
+          <p className="text-xs text-gray-500 dark:text-gray-400 md:text-sm">
             {codes.length} {t("redeemCodes")}
           </p>
         </div>
-        <Button
+        <button
+          type="button"
           onClick={() => {
             setEditing(null);
             setCreateOpen(true);
           }}
-          className="btn-glow gap-2 text-white"
-          style={{ background: NAVY }}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
         >
           <PlusIcon size={16} /> {t("create")}
-        </Button>
+        </button>
       </div>
 
       {loading ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-40 w-full rounded-2xl" />
+            <Skeleton key={i} className="h-40 w-full rounded-lg" />
           ))}
         </div>
       ) : codes.length === 0 ? (
@@ -124,83 +123,77 @@ export default function AdminRedeemCodes() {
             const st = statusOf(c);
             const pct = c.usageLimit > 0 ? (c.usedCount / c.usageLimit) * 100 : 0;
             return (
-              <div key={c.id} className="glass hover-lift flex flex-col gap-3 p-4">
+              <div key={c.id} className="flex flex-col gap-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 shadow-sm transition hover:shadow-md">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <p
-                      className="truncate font-mono text-base font-bold"
-                      style={{ color: NAVY }}
-                    >
+                    <p className="truncate font-mono text-base font-bold text-gray-900 dark:text-gray-100">
                       {c.code}
                     </p>
-                    <p className="mt-0.5 text-xs text-[var(--theme-subtext)]">
+                    <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
                       {t("reward")}:{" "}
-                      <b className="text-green-600">{formatTaka(c.reward)}</b>
+                      <b className="text-green-600 dark:text-green-400">{formatTaka(c.reward)}</b>
                     </p>
                   </div>
                   {c.vipOnly && (
-                    <Badge variant="outline" className="border-transparent text-white" style={{ background: "#D4A017" }}>
+                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/30 dark:text-amber-400">
                       <CrownIcon size={10} /> VIP
-                    </Badge>
+                    </span>
                   )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded-lg bg-black/5 p-2 dark:bg-white/10">
-                    <p className="text-[10px] uppercase tracking-wider text-[var(--theme-subtext)]">
+                  <div className="rounded-lg bg-gray-100 dark:bg-gray-800 p-2">
+                    <p className="text-[10px] uppercase tracking-wider text-gray-500 dark:text-gray-400">
                       {t("usageLimit")}
                     </p>
-                    <p className="font-bold" style={{ color: NAVY }}>
+                    <p className="font-bold text-gray-900 dark:text-gray-100">
                       {c.usageLimit > 0
                         ? `${c.usedCount}/${c.usageLimit}`
                         : t("unlimited")}
                     </p>
                     {c.usageLimit > 0 && (
-                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-gray-300 dark:bg-gray-700">
                         <div
-                          className="h-full rounded-full"
-                          style={{ width: `${pct}%`, background: NAVY }}
+                          className="h-full rounded-full bg-blue-600"
+                          style={{ width: `${pct}%` }}
                         />
                       </div>
                     )}
                   </div>
-                  <div className="rounded-lg bg-black/5 p-2 dark:bg-white/10">
-                    <p className="text-[10px] uppercase tracking-wider text-[var(--theme-subtext)]">
+                  <div className="rounded-lg bg-gray-100 dark:bg-gray-800 p-2">
+                    <p className="text-[10px] uppercase tracking-wider text-gray-500 dark:text-gray-400">
                       {t("expiry")}
                     </p>
-                    <p className="font-bold" style={{ color: NAVY }}>
+                    <p className="font-bold text-gray-900 dark:text-gray-100">
                       {c.expiry ? fmtDate(c.expiry, lang) : t("permanent")}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-black/5 pt-3 dark:border-white/10">
+                <div className="flex items-center justify-between border-t border-gray-200 dark:border-gray-800 pt-3">
                   <span
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
-                    style={{ background: st.color }}
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${st.cls}`}
                   >
                     {st.label}
                   </span>
                   <div className="flex gap-1">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-8 gap-1 px-2"
+                    <button
+                      type="button"
                       onClick={() => {
                         setEditing(c);
                         setCreateOpen(true);
                       }}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
                     >
                       <EditIcon size={14} /> {t("edit")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-8 gap-1 px-2 text-red-600"
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setDeleteTarget(c)}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors"
                     >
                       <TrashIcon size={14} />
-                    </Button>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -229,7 +222,7 @@ export default function AdminRedeemCodes() {
         open={!!deleteTarget}
         onOpenChange={(v) => !v && setDeleteTarget(null)}
       >
-        <AlertDialogContent className="glass-strong">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("delete")}</AlertDialogTitle>
             <AlertDialogDescription>
@@ -337,9 +330,9 @@ function RedeemFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-strong max-w-md">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle style={{ color: NAVY }}>
+          <DialogTitle>
             {editing ? t("edit") : t("create")} · {t("redeemCodes")}
           </DialogTitle>
           <DialogDescription>{t("redeemCodes")}</DialogDescription>
@@ -381,23 +374,32 @@ function RedeemFormDialog({
               onChange={(e) => set("expiry", e.target.value)}
             />
           </div>
-          <div className="flex items-center justify-between rounded-lg bg-black/5 p-3 dark:bg-white/10">
+          <div className="flex items-center justify-between rounded-lg bg-gray-100 dark:bg-gray-800 p-3">
             <Label className="text-xs font-semibold">{t("vipOnly")}</Label>
             <Switch checked={form.vipOnly} onCheckedChange={(v) => set("vipOnly", v)} />
           </div>
-          <div className="flex items-center justify-between rounded-lg bg-black/5 p-3 dark:bg-white/10">
+          <div className="flex items-center justify-between rounded-lg bg-gray-100 dark:bg-gray-800 p-3">
             <Label className="text-xs font-semibold">{t("active")}</Label>
             <Switch checked={form.active} onCheckedChange={(v) => set("active", v)} />
           </div>
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition-colors"
+          >
             {t("cancel")}
-          </Button>
-          <Button disabled={saving} onClick={submit} style={{ background: NAVY }} className="text-white">
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={submit}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+          >
             {saving ? t("loading") : editing ? t("update") : t("create")}
-          </Button>
+          </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -412,11 +414,11 @@ function EmptyState({
   message: string;
 }) {
   return (
-    <div className="glass flex flex-col items-center justify-center gap-3 py-12 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black/5 text-[var(--theme-subtext)] dark:bg-white/10">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 py-12 text-center shadow-sm">
+      <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-gray-100 text-gray-400 dark:bg-gray-800">
         <Icon size={28} />
       </div>
-      <p className="text-sm text-[var(--theme-subtext)]">{message}</p>
+      <p className="text-sm text-gray-500 dark:text-gray-400">{message}</p>
     </div>
   );
 }

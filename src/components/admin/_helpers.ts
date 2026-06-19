@@ -81,9 +81,28 @@ export function toDatetimeLocal(iso: string | null): string {
   }
 }
 
+// Hex color constants — used for dynamic inline style props (status colors,
+// action colors, etc.). Static surfaces/buttons use Tailwind classes instead.
 export const NAVY = "#0B0D55";
 export const BLUE = "#00518E";
 export const GREEN = "#16A34A";
 export const AMBER = "#D97706";
 export const RED = "#DC2626";
 export const GOLD = "#D4A017";
+
+// Shared Tailwind class strings — pure Tailwind, NO glass / theme variables.
+export const CARD = "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg shadow-sm";
+export const CARD_XL = "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl shadow-sm";
+export const DIALOG = "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg shadow-xl";
+export const INPUT =
+  "w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition";
+export const BTN_PRIMARY =
+  "px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+export const BTN_SECONDARY =
+  "px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition-colors";
+export const BTN_DANGER =
+  "px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50";
+export const BTN_SUCCESS =
+  "px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50";
+export const SUBTEXT = "text-gray-500 dark:text-gray-400";
+export const TEXT = "text-gray-900 dark:text-gray-100";

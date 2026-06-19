@@ -66,28 +66,21 @@ export default function AdminApp() {
   const quickJump = (tab: string) => setAdminTab(tab);
 
   return (
-    <div className="flex min-h-screen flex-col text-[var(--theme-text)]">
-      {/* Top header (glass) */}
-      <header
-        className="glass-strong sticky top-0 z-40 flex items-center justify-between gap-3 px-4 py-3 md:px-6"
-        style={{ borderRadius: 0 }}
-      >
+    <div className="flex min-h-screen flex-col bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100">
+      {/* Top header */}
+      <header className="sticky top-0 z-40 flex items-center justify-between gap-3 px-4 py-3 md:px-6 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
         <div className="flex items-center gap-3">
           <div
-            className="flex h-9 w-9 items-center justify-center rounded-xl text-white"
-            style={{ background: "#0B0D55" }}
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white"
             aria-hidden
           >
             <CrownIcon size={18} />
           </div>
           <div className="leading-tight">
-            <h1
-              className="text-sm font-bold tracking-wider md:text-base"
-              style={{ color: "#0B0D55" }}
-            >
+            <h1 className="text-sm font-bold tracking-wider md:text-base text-gray-900 dark:text-gray-100">
               TOPE TOUR ADMIN
             </h1>
-            <p className="text-[10px] text-[var(--theme-subtext)] md:text-xs">
+            <p className="text-[10px] text-gray-500 dark:text-gray-400 md:text-xs">
               {t("adminPanel")}
               {user ? ` · ${user.username}` : ""}
             </p>
@@ -98,7 +91,7 @@ export default function AdminApp() {
           <button
             type="button"
             onClick={() => quickJump("settings")}
-            className="hover-lift flex h-9 w-9 items-center justify-center rounded-lg text-[var(--theme-text)] transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 dark:text-gray-400 transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
             aria-label={t("settings")}
           >
             <SettingsIcon size={18} />
@@ -106,19 +99,16 @@ export default function AdminApp() {
           <button
             type="button"
             onClick={() => quickJump("logs")}
-            className="hover-lift relative flex h-9 w-9 items-center justify-center rounded-lg text-[var(--theme-text)] transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+            className="relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 dark:text-gray-400 transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
             aria-label={t("activityLog")}
           >
             <BellIcon size={18} />
-            <span
-              className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full"
-              style={{ background: "#DC2626" }}
-            />
+            <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-red-500" />
           </button>
           <button
             type="button"
             onClick={handleLogout}
-            className="hover-lift flex h-9 w-9 items-center justify-center rounded-lg text-[var(--theme-text)] transition-colors hover:bg-red-500/10 hover:text-red-500"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 dark:text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
             aria-label={t("signOut")}
             title={t("signOut")}
           >
@@ -146,7 +136,6 @@ export default function AdminApp() {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -16 }}
               transition={{ duration: 0.25 }}
-              className="animate-page-slide"
             >
               {renderSection(adminTab, quickJump)}
             </motion.div>

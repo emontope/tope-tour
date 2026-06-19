@@ -117,7 +117,7 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
           className="text-[32px] font-black leading-tight tracking-tight"
-          style={{ color: "var(--theme-text)" }}
+          style={{ color: "var(--neutral-text)" }}
         >
           {t("signUp")}
         </motion.h1>
@@ -125,7 +125,7 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.2 }}
-          className="mt-1 text-sm text-[var(--theme-subtext)]"
+          className="mt-1 text-sm text-[var(--neutral-text-secondary)]"
         >
           {t("createAccount")}
         </motion.p>
@@ -135,16 +135,16 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
           initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="glass animate-card-slide-up mt-6 rounded-3xl p-6"
+          className="glass-neutral animate-card-slide-up mt-6 rounded-3xl p-6"
         >
           {/* Full name */}
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--theme-subtext)]">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
             {t("fullName")} *
           </label>
           <div className="relative">
             <PersonIcon
               size={18}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-subtext)]"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--neutral-text-secondary)]"
             />
             <Input
               type="text"
@@ -157,13 +157,13 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
           </div>
 
           {/* Username */}
-          <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-[var(--theme-subtext)]">
+          <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
             {t("username")} *
           </label>
           <div className="relative">
             <AtSignIcon
               size={18}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-subtext)]"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--neutral-text-secondary)]"
             />
             <Input
               type="text"
@@ -176,13 +176,13 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
           </div>
 
           {/* Email */}
-          <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-[var(--theme-subtext)]">
+          <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
             {t("email")} *
           </label>
           <div className="relative">
             <MailIcon
               size={18}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-subtext)]"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--neutral-text-secondary)]"
             />
             <Input
               type="email"
@@ -195,13 +195,13 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
           </div>
 
           {/* Phone */}
-          <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-[var(--theme-subtext)]">
+          <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
             {t("phone")}
           </label>
           <div className="relative">
             <PhoneIcon
               size={18}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-subtext)]"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--neutral-text-secondary)]"
             />
             <Input
               type="tel"
@@ -213,13 +213,13 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
           </div>
 
           {/* Password */}
-          <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-[var(--theme-subtext)]">
+          <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
             {t("password")} *
           </label>
           <div className="relative">
             <LockIcon
               size={18}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-subtext)]"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--neutral-text-secondary)]"
             />
             <Input
               type={showPwd ? "text" : "password"}
@@ -240,13 +240,13 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
           </div>
 
           {/* Confirm password */}
-          <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-[var(--theme-subtext)]">
+          <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
             {t("confirmPassword")} *
           </label>
           <div className="relative">
             <LockIcon
               size={18}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-subtext)]"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--neutral-text-secondary)]"
             />
             <Input
               type={showPwd ? "text" : "password"}
@@ -272,7 +272,7 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
             type="submit"
             disabled={loading || !valid}
             className="btn-glow mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold uppercase tracking-wider text-white shadow-lg disabled:opacity-60"
-            style={{ background: "var(--theme-primary)" }}
+            style={{ background: "#2563EB" }}
           >
             {loading ? (
               <>
@@ -285,7 +285,7 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
           </button>
 
           {/* Switch */}
-          <div className="mt-5 text-center text-sm text-[var(--theme-subtext)]">
+          <div className="mt-5 text-center text-sm text-[var(--neutral-text-secondary)]">
             {t("haveAccount")}{" "}
             <button
               type="button"

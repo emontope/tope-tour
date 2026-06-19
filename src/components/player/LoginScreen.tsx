@@ -92,7 +92,7 @@ export default function LoginScreen({ onSwitchToRegister }: LoginScreenProps) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
           className="text-[32px] font-black leading-tight tracking-tight"
-          style={{ color: "var(--theme-text)" }}
+          style={{ color: "var(--neutral-text)" }}
         >
           {t("signIn")}
         </motion.h1>
@@ -100,7 +100,7 @@ export default function LoginScreen({ onSwitchToRegister }: LoginScreenProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.2 }}
-          className="mt-1 text-sm text-[var(--theme-subtext)]"
+          className="mt-1 text-sm text-[var(--neutral-text-secondary)]"
         >
           {t("welcomeBack")}
         </motion.p>
@@ -114,13 +114,13 @@ export default function LoginScreen({ onSwitchToRegister }: LoginScreenProps) {
           className={`glass animate-card-slide-up mt-8 rounded-3xl p-6 ${shake ? "animate-shake" : ""}`}
         >
           {/* Email/username */}
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--theme-subtext)]">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
             {t("emailOrUsername")}
           </label>
           <div className="relative">
             <AtSignIcon
               size={18}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-subtext)]"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--neutral-text-secondary)]"
             />
             <Input
               type="text"
@@ -134,13 +134,13 @@ export default function LoginScreen({ onSwitchToRegister }: LoginScreenProps) {
           </div>
 
           {/* Password */}
-          <label className="mb-1.5 mt-5 block text-xs font-semibold uppercase tracking-wider text-[var(--theme-subtext)]">
+          <label className="mb-1.5 mt-5 block text-xs font-semibold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
             {t("password")}
           </label>
           <div className="relative">
             <LockIcon
               size={18}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-subtext)]"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--neutral-text-secondary)]"
             />
             <Input
               type={showPwd ? "text" : "password"}
@@ -174,7 +174,7 @@ export default function LoginScreen({ onSwitchToRegister }: LoginScreenProps) {
             type="submit"
             disabled={loading}
             className="btn-glow mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold uppercase tracking-wider text-white shadow-lg disabled:opacity-70"
-            style={{ background: "var(--theme-primary)" }}
+            style={{ background: "#2563EB" }}
           >
             {loading ? (
               <>
@@ -187,7 +187,7 @@ export default function LoginScreen({ onSwitchToRegister }: LoginScreenProps) {
           </button>
 
           {/* Switch */}
-          <div className="mt-5 text-center text-sm text-[var(--theme-subtext)]">
+          <div className="mt-5 text-center text-sm text-[var(--neutral-text-secondary)]">
             {t("noAccount")}{" "}
             <button
               type="button"
@@ -206,7 +206,7 @@ export default function LoginScreen({ onSwitchToRegister }: LoginScreenProps) {
           transition={{ delay: 0.4 }}
           className="mt-6"
         >
-          <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-widest text-[var(--theme-subtext)]">
+          <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-widest text-[var(--neutral-text-secondary)]">
             Quick Demo
           </p>
           <div className="grid grid-cols-3 gap-2">
@@ -215,14 +215,14 @@ export default function LoginScreen({ onSwitchToRegister }: LoginScreenProps) {
                 key={acc.label}
                 type="button"
                 onClick={() => fillDemo(acc)}
-                className="glass hover-lift rounded-2xl border border-white/40 px-2 py-3 text-center transition-all"
+                className="glass-neutral rounded-xl border border-white/40 px-2 py-3 text-center transition-all"
                 style={{ borderTopColor: acc.accent, borderTopWidth: 3 }}
               >
                 <div
                   className="mx-auto mb-1.5 h-1.5 w-8 rounded-full"
                   style={{ background: acc.accent }}
                 />
-                <span className="block text-[11px] font-bold text-[var(--theme-text)]">
+                <span className="block text-[11px] font-bold text-[var(--neutral-text)]">
                   {acc.label}
                 </span>
               </button>

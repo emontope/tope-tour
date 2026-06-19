@@ -4,14 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import { useAppStore, useT } from "@/lib/store";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LockIcon, SettingsIcon } from "@/components/icons";
-import { NAVY } from "./_helpers";
 
 interface FormState {
   bkashNumber: string;
@@ -109,7 +107,7 @@ export default function AdminSettings() {
     return (
       <div className="space-y-3">
         {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-44 w-full rounded-2xl" />
+          <Skeleton key={i} className="h-44 w-full rounded-lg" />
         ))}
       </div>
     );
@@ -118,10 +116,10 @@ export default function AdminSettings() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-xl font-bold md:text-2xl" style={{ color: NAVY }}>
+        <h2 className="text-xl font-bold md:text-2xl text-gray-900 dark:text-gray-100">
           {t("settings")}
         </h2>
-        <p className="text-xs text-[var(--theme-subtext)] md:text-sm">
+        <p className="text-xs text-gray-500 dark:text-gray-400 md:text-sm">
           {canEdit
             ? t("superadmin") + " · " + (user?.username || "")
             : t("moderator") + " / Admin — read-only"}
@@ -129,8 +127,8 @@ export default function AdminSettings() {
       </div>
 
       {!canEdit && (
-        <div className="glass flex items-center gap-2 border-l-4 border-amber-500 p-3 text-xs">
-          <LockIcon size={16} className="text-amber-600" />
+        <div className="flex items-center gap-2 border-l-4 border-amber-500 rounded-r-lg bg-amber-50 dark:bg-amber-900/20 p-3 text-xs">
+          <LockIcon size={16} className="text-amber-600 dark:text-amber-400" />
           <span className="text-amber-700 dark:text-amber-400">
             Only superadmin can edit settings. Your role: <b>{user?.role}</b>
           </span>
@@ -244,15 +242,15 @@ export default function AdminSettings() {
       {/* Save */}
       {canEdit && (
         <div className="sticky bottom-4 z-10">
-          <Button
+          <button
+            type="button"
             disabled={saving}
             onClick={submit}
-            className="btn-glow w-full gap-2 text-white shadow-lg"
-            style={{ background: NAVY }}
+            className="inline-flex w-full items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium shadow-lg transition-colors disabled:opacity-50"
           >
             <SettingsIcon size={16} />
             {saving ? t("loading") : t("saveSettings")}
-          </Button>
+          </button>
         </div>
       )}
     </div>
@@ -261,8 +259,8 @@ export default function AdminSettings() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="glass space-y-3 p-4 md:p-5">
-      <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--theme-subtext)]">
+    <section className="space-y-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 shadow-sm md:p-5">
+      <h3 className="text-sm font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
         {title}
       </h3>
       {children}
@@ -291,7 +289,7 @@ function ToggleField({
   disabled?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between rounded-lg bg-black/5 p-3 dark:bg-white/10">
+    <div className="flex items-center justify-between rounded-lg bg-gray-100 dark:bg-gray-800 p-3">
       <Label className="text-xs font-semibold">{label}</Label>
       <Switch checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
     </div>

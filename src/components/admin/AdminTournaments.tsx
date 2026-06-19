@@ -5,12 +5,10 @@ import type { ReactNode } from "react";
 import { useAppStore, useT } from "@/lib/store";
 import { api, formatTaka } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
@@ -60,11 +58,6 @@ import {
   toDateInput,
   toTimeInput,
   combineDateTime,
-  NAVY,
-  GREEN,
-  AMBER,
-  RED,
-  BLUE,
 } from "./_helpers";
 
 const STATUS_TABS: { id: string; labelKey: string; status?: TournamentStatus }[] = [
@@ -83,11 +76,12 @@ const TYPE_TABS: { id: string; labelKey: string }[] = [
   { id: "1v1", labelKey: "oneVsOne" },
 ];
 
-const STATUS_COLOR: Record<string, string> = {
-  upcoming: BLUE,
-  active: GREEN,
-  completed: "#6B7280",
-  cancelled: RED,
+// Tailwind class strings for tournament status badge
+const STATUS_BADGE: Record<string, string> = {
+  upcoming: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400",
+  active: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400",
+  completed: "bg-gray-100 text-gray-700 dark:bg-gray-700/50 dark:text-gray-300",
+  cancelled: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400",
 };
 
 interface Player {
@@ -229,24 +223,24 @@ export default function AdminTournaments() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold md:text-2xl" style={{ color: NAVY }}>
+          <h2 className="text-xl font-bold md:text-2xl text-gray-900 dark:text-gray-100">
             {t("tournaments")}
           </h2>
-          <p className="text-xs text-[var(--theme-subtext)] md:text-sm">
+          <p className="text-xs text-gray-500 dark:text-gray-400 md:text-sm">
             {filtered.length} / {tournaments.length}
           </p>
         </div>
-        <Button
+        <button
+          type="button"
           onClick={() => {
             setEditing(null);
             setCreateOpen(true);
           }}
-          className="btn-glow gap-2 text-white"
-          style={{ background: NAVY }}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
         >
           <PlusIcon size={16} />
           {t("create")}
-        </Button>
+        </button>
       </div>
 
       {/* Filter tabs */}
@@ -268,7 +262,7 @@ export default function AdminTournaments() {
           <div className="relative ml-auto w-full sm:w-64">
             <SearchIcon
               size={14}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-subtext)]"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
             />
             <Input
               value={search}
@@ -284,7 +278,7 @@ export default function AdminTournaments() {
       {loading ? (
         <div className="grid gap-3 md:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-44 w-full rounded-2xl" />
+            <Skeleton key={i} className="h-44 w-full rounded-lg" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
@@ -343,7 +337,7 @@ export default function AdminTournaments() {
 
       {/* Cancel alert */}
       <AlertDialog open={!!cancelTarget} onOpenChange={(v) => !v && setCancelTarget(null)}>
-        <AlertDialogContent className="glass-strong">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("cancelTournament")}</AlertDialogTitle>
             <AlertDialogDescription>
@@ -364,7 +358,7 @@ export default function AdminTournaments() {
 
       {/* Delete alert */}
       <AlertDialog open={!!deleteTarget} onOpenChange={(v) => !v && setDeleteTarget(null)}>
-        <AlertDialogContent className="glass-strong">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("delete")}</AlertDialogTitle>
             <AlertDialogDescription>
@@ -404,7 +398,7 @@ function FilterTabs({
   compact?: boolean;
 }) {
   return (
-    <div className="tt-scroll flex gap-1.5 overflow-x-auto pb-1">
+    <div className="flex gap-1.5 overflow-x-auto pb-1">
       {tabs.map((tab) => {
         const isActive = active === tab.id;
         return (
@@ -412,14 +406,13 @@ function FilterTabs({
             key={tab.id}
             type="button"
             onClick={() => onChange(tab.id)}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
               compact ? "md:text-[11px]" : ""
             } ${
               isActive
-                ? "text-white shadow-md"
-                : "bg-black/5 text-[var(--theme-subtext)] hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/20"
+                ? "bg-blue-600 text-white"
+                : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700"
             }`}
-            style={isActive ? { background: NAVY } : undefined}
           >
             {t(tab.labelKey)}
           </button>
@@ -458,17 +451,17 @@ function TournamentCard({
       ? Math.min(100, (tournament.filledSlots / tournament.totalSlots) * 100)
       : 0;
   const status = tournament.status;
-  const statusColor = STATUS_COLOR[status] || NAVY;
+  const statusBadge = STATUS_BADGE[status] || "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300";
 
   return (
-    <div className="glass hover-lift flex flex-col gap-3 p-4">
+    <div className="flex flex-col gap-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 shadow-sm transition hover:shadow-md">
       {/* Top row: name + type badge */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-base font-bold" style={{ color: NAVY }}>
+          <h3 className="truncate text-base font-bold text-gray-900 dark:text-gray-100">
             {tournament.name}
           </h3>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--theme-subtext)]">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400">
             <span className="inline-flex items-center gap-1">
               <MapPinIcon size={12} /> {tournament.map}
             </span>
@@ -477,45 +470,39 @@ function TournamentCard({
             </span>
           </div>
         </div>
-        <Badge
-          variant="outline"
-          className="shrink-0 border-transparent text-white"
-          style={{ background: NAVY }}
-        >
+        <span className="shrink-0 rounded-md bg-indigo-100 text-indigo-800 px-2 py-0.5 text-[10px] font-bold dark:bg-indigo-900/30 dark:text-indigo-400">
           {tournament.type}
-        </Badge>
+        </span>
       </div>
 
       {/* Description */}
       {tournament.description ? (
-        <p className="line-clamp-2 text-xs text-[var(--theme-subtext)]">
+        <p className="line-clamp-2 text-xs text-gray-500 dark:text-gray-400">
           {tournament.description}
         </p>
       ) : null}
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-2 text-xs">
-        <div className="rounded-xl bg-black/5 p-2 dark:bg-white/10">
-          <p className="text-[10px] uppercase tracking-wider text-[var(--theme-subtext)]">
+        <div className="rounded-lg bg-gray-100 dark:bg-gray-800 p-2">
+          <p className="text-[10px] uppercase tracking-wider text-gray-500 dark:text-gray-400">
             {t("prizePool")}
           </p>
-          <p className="font-bold text-green-600">{formatTaka(tournament.prizePool)}</p>
+          <p className="font-bold text-green-600 dark:text-green-400">{formatTaka(tournament.prizePool)}</p>
         </div>
-        <div className="rounded-xl bg-black/5 p-2 dark:bg-white/10">
-          <p className="text-[10px] uppercase tracking-wider text-[var(--theme-subtext)]">
+        <div className="rounded-lg bg-gray-100 dark:bg-gray-800 p-2">
+          <p className="text-[10px] uppercase tracking-wider text-gray-500 dark:text-gray-400">
             {t("entryFee")}
           </p>
-          <p className="font-bold" style={{ color: AMBER }}>
-            {formatTaka(tournament.entryFee)}
-          </p>
+          <p className="font-bold text-amber-600 dark:text-amber-400">{formatTaka(tournament.entryFee)}</p>
         </div>
       </div>
 
       {/* Slots */}
       <div>
         <div className="mb-1 flex items-center justify-between text-[11px] font-semibold">
-          <span className="text-[var(--theme-subtext)]">{t("slots")}</span>
-          <span style={{ color: NAVY }}>
+          <span className="text-gray-500 dark:text-gray-400">{t("slots")}</span>
+          <span className="text-gray-900 dark:text-gray-100">
             {tournament.filledSlots}/{tournament.totalSlots}
           </span>
         </div>
@@ -525,80 +512,79 @@ function TournamentCard({
       {/* Status + room */}
       <div className="flex flex-wrap items-center gap-2 text-[11px]">
         <span
-          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold text-white"
-          style={{ background: statusColor }}
+          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${statusBadge}`}
         >
           <ClockIcon size={10} /> {t(status)}
         </span>
         {tournament.roomRevealed && (
-          <span
-            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold text-white"
-            style={{ background: GREEN }}
-          >
+          <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
             <CheckIcon size={10} /> Room
           </span>
         )}
       </div>
 
       {/* Actions */}
-      <div className="mt-1 flex flex-wrap items-center gap-1.5 border-t border-black/5 pt-3 dark:border-white/10">
-        <Button size="sm" variant="ghost" className="h-8 gap-1 px-2" onClick={onEdit}>
+      <div className="mt-1 flex flex-wrap items-center gap-1.5 border-t border-gray-200 dark:border-gray-800 pt-3">
+        <button
+          type="button"
+          onClick={onEdit}
+          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+        >
           <EditIcon size={14} /> {t("edit")}
-        </Button>
-        <Button size="sm" variant="ghost" className="h-8 gap-1 px-2" onClick={onPlayers}>
+        </button>
+        <button
+          type="button"
+          onClick={onPlayers}
+          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+        >
           <UsersIcon size={14} /> {t("registeredPlayers")}
-        </Button>
+        </button>
         {status === "upcoming" && (
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-8 gap-1 px-2 text-blue-600"
+          <button
+            type="button"
             onClick={onReveal}
             title={t("revealRoom")}
+            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20 transition-colors"
           >
             <RefreshIcon size={14} /> {t("revealRoom")}
-          </Button>
+          </button>
         )}
         {(status === "upcoming" || status === "active") && (
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-8 gap-1 px-2 text-green-600"
+          <button
+            type="button"
             onClick={onComplete}
             title={t("markCompleted")}
+            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-green-600 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-900/20 transition-colors"
           >
             <CheckIcon size={14} /> {t("completed")}
-          </Button>
+          </button>
         )}
         {status !== "cancelled" && status !== "completed" && (
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-8 gap-1 px-2 text-red-600"
+          <button
+            type="button"
             onClick={onCancel}
             title={t("cancelTournament")}
+            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors"
           >
             <BanIcon size={14} /> {t("cancel")}
-          </Button>
+          </button>
         )}
-        <Button
-          size="sm"
-          variant="ghost"
-          className="h-8 gap-1 px-2 text-amber-600"
+        <button
+          type="button"
           onClick={onDuplicate}
           title={t("duplicate")}
+          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-amber-600 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-900/20 transition-colors"
         >
           <FlagIcon size={14} /> {t("duplicate")}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="h-8 gap-1 px-2 text-red-600"
+        </button>
+        <button
+          type="button"
           onClick={onDelete}
           title={t("delete")}
+          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors"
         >
           <TrashIcon size={14} />
-        </Button>
+        </button>
       </div>
     </div>
   );
@@ -723,9 +709,9 @@ function TournamentFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-strong max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle style={{ color: NAVY }}>
+          <DialogTitle>
             {editing ? t("edit") : t("create")} · {t("tournaments")}
           </DialogTitle>
           <DialogDescription>{t("tournaments")}</DialogDescription>
@@ -845,12 +831,21 @@ function TournamentFormDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition-colors"
+          >
             {t("cancel")}
-          </Button>
-          <Button disabled={saving} onClick={submit} style={{ background: NAVY }} className="text-white">
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={submit}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+          >
             {saving ? t("loading") : editing ? t("update") : t("create")}
-          </Button>
+          </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -912,9 +907,9 @@ function PlayersDialog({
 
   return (
     <Dialog open={!!tournament} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-strong max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle style={{ color: NAVY }}>
+          <DialogTitle>
             {t("registeredPlayers")} · {tournament?.name}
           </DialogTitle>
           <DialogDescription>
@@ -925,54 +920,55 @@ function PlayersDialog({
         {loading ? (
           <div className="space-y-2">
             {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="h-16 w-full rounded-xl" />
+              <Skeleton key={i} className="h-16 w-full rounded-lg" />
             ))}
           </div>
         ) : players.length === 0 ? (
           <EmptyState Icon={UsersIcon} message={t("noPlayers")} />
         ) : (
-          <ul className="tt-scroll max-h-[60vh] space-y-2 overflow-y-auto pr-1">
+          <ul className="max-h-[60vh] space-y-2 overflow-y-auto pr-1">
             {players.map((p) => (
               <li
                 key={p.id}
-                className="flex items-center gap-3 rounded-xl border border-black/5 bg-white/40 p-3 dark:border-white/10 dark:bg-white/5"
+                className="flex items-center gap-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 p-3"
               >
                 <Avatar className="size-10">
                   {p.user.avatarUrl ? (
                     <AvatarImage src={p.user.avatarUrl} alt={p.user.name} />
                   ) : null}
-                  <AvatarFallback
-                    style={{ background: NAVY, color: "#fff" }}
-                  >
+                  <AvatarFallback className="bg-blue-600 text-white">
                     {(p.user.name || "?").slice(0, 1).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{p.user.name}</p>
-                  <p className="truncate text-xs text-[var(--theme-subtext)]">
+                  <p className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{p.user.name}</p>
+                  <p className="truncate text-xs text-gray-500 dark:text-gray-400">
                     @{p.user.username} · {p.user.ttid}
                   </p>
-                  <p className="truncate text-[10px] text-[var(--theme-subtext)]">
+                  <p className="truncate text-[10px] text-gray-500 dark:text-gray-400">
                     {fmtDateTime(p.createdAt, lang)}
                   </p>
                 </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-8 gap-1 px-2 text-red-600"
+                <button
+                  type="button"
                   onClick={() => setKickTarget(p)}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors"
                 >
                   <BanIcon size={14} /> {t("kick")}
-                </Button>
+                </button>
               </li>
             ))}
           </ul>
         )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition-colors"
+          >
             {t("close")}
-          </Button>
+          </button>
         </DialogFooter>
       </DialogContent>
 
@@ -980,7 +976,7 @@ function PlayersDialog({
         open={!!kickTarget}
         onOpenChange={(v) => !v && setKickTarget(null)}
       >
-        <AlertDialogContent className="glass-strong">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("kick")}</AlertDialogTitle>
             <AlertDialogDescription>
@@ -1029,11 +1025,11 @@ function EmptyState({
   message: string;
 }) {
   return (
-    <div className="glass flex flex-col items-center justify-center gap-3 py-12 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black/5 text-[var(--theme-subtext)] dark:bg-white/10">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 py-12 text-center shadow-sm">
+      <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-gray-100 text-gray-400 dark:bg-gray-800">
         <Icon size={28} />
       </div>
-      <p className="text-sm text-[var(--theme-subtext)]">{message}</p>
+      <p className="text-sm text-gray-500 dark:text-gray-400">{message}</p>
     </div>
   );
 }

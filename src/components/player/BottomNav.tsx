@@ -33,7 +33,7 @@ export default function BottomNav() {
       aria-label="Primary"
       className="safe-bottom fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-md"
     >
-      <div className="glass-strong mx-3 mb-3 flex items-end justify-around rounded-3xl px-2 py-2 shadow-2xl">
+      <div className="glass-neutral-strong mx-3 mb-3 flex items-end justify-around rounded-3xl px-2 py-2 shadow-2xl">
         {NAV_ITEMS.map((item, idx) => {
           const active = playerTab === item.id;
           const isCenter = idx === 2;

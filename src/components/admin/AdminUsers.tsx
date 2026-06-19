@@ -5,11 +5,9 @@ import type { ReactNode } from "react";
 import { useAppStore, useT } from "@/lib/store";
 import { api, formatTaka } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -37,7 +35,7 @@ import {
   PlusIcon,
 } from "@/components/icons";
 import type { SafeUser, Role, ProStatus } from "@/lib/types";
-import { fmtDate, fmtDateTime, NAVY, GREEN, AMBER, RED, BLUE, GOLD } from "./_helpers";
+import { fmtDate, fmtDateTime } from "./_helpers";
 
 const FILTER_TABS = [
   { id: "all", labelKey: "all" },
@@ -48,11 +46,19 @@ const FILTER_TABS = [
   { id: "free", labelKey: "free" },
 ];
 
-function proColor(p: string): string {
-  return p === "max" ? GOLD : p === "pro" ? BLUE : "#9CA3AF";
+// Tailwind class strings for pro status pill
+function proBadgeClass(p: string): string {
+  if (p === "max") return "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400";
+  if (p === "pro") return "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400";
+  return "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300";
 }
-function roleColor(r: string): string {
-  return r === "superadmin" ? "#7C3AED" : r === "admin" ? NAVY : r === "moderator" ? "#0891B2" : "#9CA3AF";
+
+// Tailwind class strings for role pill
+function roleBadgeClass(r: string): string {
+  if (r === "superadmin") return "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400";
+  if (r === "admin") return "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400";
+  if (r === "moderator") return "bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-400";
+  return "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300";
 }
 
 export default function AdminUsers() {
@@ -152,10 +158,10 @@ export default function AdminUsers() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold md:text-2xl" style={{ color: NAVY }}>
+          <h2 className="text-xl font-bold md:text-2xl text-gray-900 dark:text-gray-100">
             {t("users")}
           </h2>
-          <p className="text-xs text-[var(--theme-subtext)] md:text-sm">
+          <p className="text-xs text-gray-500 dark:text-gray-400 md:text-sm">
             {filtered.length} / {users.length}
           </p>
         </div>
@@ -163,7 +169,7 @@ export default function AdminUsers() {
 
       {/* Filters + search */}
       <div className="space-y-2">
-        <div className="tt-scroll flex gap-1.5 overflow-x-auto pb-1">
+        <div className="flex gap-1.5 overflow-x-auto pb-1">
           {FILTER_TABS.map((tab) => {
             const active = filterTab === tab.id;
             return (
@@ -171,12 +177,11 @@ export default function AdminUsers() {
                 key={tab.id}
                 type="button"
                 onClick={() => setFilterTab(tab.id)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                   active
-                    ? "text-white shadow-md"
-                    : "bg-black/5 text-[var(--theme-subtext)] hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/20"
+                    ? "bg-blue-600 text-white"
+                    : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700"
                 }`}
-                style={active ? { background: NAVY } : undefined}
               >
                 {tab.id === "banned" ? "Banned" : t(tab.labelKey)}
               </button>
@@ -186,7 +191,7 @@ export default function AdminUsers() {
         <div className="relative w-full sm:max-w-sm">
           <SearchIcon
             size={14}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-subtext)]"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
           />
           <Input
             value={search}
@@ -201,7 +206,7 @@ export default function AdminUsers() {
       {loading ? (
         <div className="grid gap-3 md:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-32 w-full rounded-2xl" />
+            <Skeleton key={i} className="h-32 w-full rounded-lg" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
@@ -288,84 +293,100 @@ function UserCard({
   t: (k: string) => string;
 }) {
   return (
-    <div className="glass hover-lift flex flex-col gap-3 p-4">
+    <div className="flex flex-col gap-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 shadow-sm transition hover:shadow-md">
       <div className="flex items-start gap-3">
         <Avatar className="size-11 shrink-0">
           {user.avatarUrl ? <AvatarImage src={user.avatarUrl} alt={user.name} /> : null}
-          <AvatarFallback style={{ background: NAVY, color: "#fff" }}>
+          <AvatarFallback className="bg-blue-600 text-white">
             {(user.name || "?").slice(0, 1).toUpperCase()}
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <p className="truncate text-sm font-bold" style={{ color: NAVY }}>
+            <p className="truncate text-sm font-bold text-gray-900 dark:text-gray-100">
               {user.name}
             </p>
             {user.banned && (
-              <Badge className="border-transparent bg-red-600 text-[10px] text-white">
+              <span className="inline-flex items-center rounded-md bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-800 dark:bg-red-900/30 dark:text-red-400">
                 Banned
-              </Badge>
+              </span>
             )}
           </div>
-          <p className="truncate text-xs text-[var(--theme-subtext)]">
+          <p className="truncate text-xs text-gray-500 dark:text-gray-400">
             @{user.username} · {user.ttid}
           </p>
-          <p className="truncate text-[10px] text-[var(--theme-subtext)]">
+          <p className="truncate text-[10px] text-gray-500 dark:text-gray-400">
             {user.email} · {user.phone || "—"}
           </p>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-[11px]">
-        <Badge
-          variant="outline"
-          className="border-transparent text-white"
-          style={{ background: proColor(user.proStatus) }}
-        >
+        <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold ${proBadgeClass(user.proStatus)}`}>
           {user.proStatus.toUpperCase()}
-        </Badge>
-        <Badge
-          variant="outline"
-          className="border-transparent text-white"
-          style={{ background: roleColor(user.role) }}
-        >
+        </span>
+        <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold ${roleBadgeClass(user.role)}`}>
           {user.role}
-        </Badge>
-        <span className="rounded-full bg-black/5 px-2 py-0.5 font-semibold text-green-600 dark:bg-white/10">
+        </span>
+        <span className="rounded-md bg-green-100 px-2 py-0.5 font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-400">
           {formatTaka(user.balance)}
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 text-[11px] text-[var(--theme-subtext)]">
+      <div className="grid grid-cols-2 gap-2 text-[11px] text-gray-500 dark:text-gray-400">
         <span>
-          {t("totalMatches")}: <b style={{ color: NAVY }}>{user.totalMatches}</b>
+          {t("totalMatches")}: <b className="text-gray-900 dark:text-gray-100">{user.totalMatches}</b>
         </span>
         <span>
-          {t("date")}: <b style={{ color: NAVY }}>{fmtDate(user.joinedDate, lang)}</b>
+          {t("date")}: <b className="text-gray-900 dark:text-gray-100">{fmtDate(user.joinedDate, lang)}</b>
         </span>
       </div>
 
-      <div className="mt-1 flex flex-wrap items-center gap-1.5 border-t border-black/5 pt-3 dark:border-white/10">
-        <Button size="sm" variant="ghost" className="h-8 gap-1 px-2" onClick={onView}>
+      <div className="mt-1 flex flex-wrap items-center gap-1.5 border-t border-gray-200 dark:border-gray-800 pt-3">
+        <button
+          type="button"
+          onClick={onView}
+          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+        >
           <SearchIcon size={14} /> {t("viewDetails")}
-        </Button>
-        <Button size="sm" variant="ghost" className="h-8 gap-1 px-2" onClick={onEdit}>
+        </button>
+        <button
+          type="button"
+          onClick={onEdit}
+          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+        >
           <EditIcon size={14} /> {t("edit")}
-        </Button>
-        <Button size="sm" variant="ghost" className="h-8 gap-1 px-2 text-amber-600" onClick={onBalance}>
+        </button>
+        <button
+          type="button"
+          onClick={onBalance}
+          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-amber-600 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-900/20 transition-colors"
+        >
           <PlusIcon size={14} /> {t("manualAdjust")}
-        </Button>
-        <Button size="sm" variant="ghost" className="h-8 gap-1 px-2 text-blue-600" onClick={onMail}>
+        </button>
+        <button
+          type="button"
+          onClick={onMail}
+          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20 transition-colors"
+        >
           <MailIcon size={14} /> {t("sendMail")}
-        </Button>
+        </button>
         {user.banned ? (
-          <Button size="sm" variant="ghost" className="h-8 gap-1 px-2 text-green-600" onClick={onUnban}>
+          <button
+            type="button"
+            onClick={onUnban}
+            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-green-600 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-900/20 transition-colors"
+          >
             <CheckIcon size={14} /> {t("unbanUser")}
-          </Button>
+          </button>
         ) : (
-          <Button size="sm" variant="ghost" className="h-8 gap-1 px-2 text-red-600" onClick={onBan}>
+          <button
+            type="button"
+            onClick={onBan}
+            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors"
+          >
             <BanIcon size={14} /> {t("banUser")}
-          </Button>
+          </button>
         )}
       </div>
     </div>
@@ -384,7 +405,7 @@ function UserDetailDialog({
 }) {
   return (
     <Dialog open={!!user} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-strong max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         {user ? (
           <UserDetailBody
             key={user.id}
@@ -433,31 +454,31 @@ function UserDetailBody({
   return (
     <>
       <DialogHeader>
-        <DialogTitle style={{ color: NAVY }}>{t("viewDetails")}</DialogTitle>
+        <DialogTitle>{t("viewDetails")}</DialogTitle>
         <DialogDescription>
           @{user.username} · {user.ttid}
         </DialogDescription>
       </DialogHeader>
 
       {/* Profile */}
-      <div className="glass flex items-center gap-3 p-4">
+      <div className="flex items-center gap-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 p-4">
         <Avatar className="size-14 shrink-0">
           {user.avatarUrl ? <AvatarImage src={user.avatarUrl} alt={user.name} /> : null}
-          <AvatarFallback style={{ background: NAVY, color: "#fff" }}>
+          <AvatarFallback className="bg-blue-600 text-white">
             {(user.name || "?").slice(0, 1).toUpperCase()}
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-bold">{user.name}</p>
-          <p className="truncate text-xs text-[var(--theme-subtext)]">{user.email}</p>
+          <p className="truncate text-base font-bold text-gray-900 dark:text-gray-100">{user.name}</p>
+          <p className="truncate text-xs text-gray-500 dark:text-gray-400">{user.email}</p>
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
-            <Badge variant="outline" className="border-transparent text-white" style={{ background: proColor(user.proStatus) }}>
+            <span className={`inline-flex items-center rounded-md px-2 py-0.5 font-bold ${proBadgeClass(user.proStatus)}`}>
               {user.proStatus.toUpperCase()}
-            </Badge>
-            <Badge variant="outline" className="border-transparent text-white" style={{ background: roleColor(user.role) }}>
+            </span>
+            <span className={`inline-flex items-center rounded-md px-2 py-0.5 font-bold ${roleBadgeClass(user.role)}`}>
               {user.role}
-            </Badge>
-            <span className="font-semibold text-green-600">{formatTaka(user.balance)}</span>
+            </span>
+            <span className="font-semibold text-green-600 dark:text-green-400">{formatTaka(user.balance)}</span>
           </div>
         </div>
       </div>
@@ -474,63 +495,67 @@ function UserDetailBody({
       </div>
 
       {user.banReason ? (
-        <div className="glass rounded-xl border-l-4 border-red-500 p-3 text-xs">
-          <p className="font-semibold text-red-600">{t("banReasonLabel")}</p>
-          <p className="text-[var(--theme-subtext)]">{user.banReason}</p>
+        <div className="rounded-lg border-l-4 border-red-500 bg-red-50 dark:bg-red-900/20 p-3 text-xs">
+          <p className="font-semibold text-red-600 dark:text-red-400">{t("banReasonLabel")}</p>
+          <p className="text-gray-600 dark:text-gray-400">{user.banReason}</p>
         </div>
       ) : null}
 
       {loading ? (
-        <Skeleton className="h-32 w-full rounded-xl" />
+        <Skeleton className="h-32 w-full rounded-lg" />
       ) : detail ? (
         <>
           {/* Match history */}
           <div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--theme-subtext)]">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
               {t("matchHistory")} · {detail.registrations?.length || 0}
             </p>
-            <ul className="tt-scroll max-h-40 space-y-1 overflow-y-auto pr-1 text-xs">
+            <ul className="max-h-40 space-y-1 overflow-y-auto pr-1 text-xs">
               {(detail.registrations || []).slice(0, 10).map((r: any) => (
                 <li
                   key={r.id}
-                  className="flex items-center justify-between rounded-lg bg-black/5 p-2 dark:bg-white/5"
+                  className="flex items-center justify-between rounded-lg bg-gray-100 dark:bg-gray-800 p-2"
                 >
-                  <span className="truncate">{r.tournamentName}</span>
-                  <span className="shrink-0 text-[10px] text-[var(--theme-subtext)]">
+                  <span className="truncate text-gray-900 dark:text-gray-100">{r.tournamentName}</span>
+                  <span className="shrink-0 text-[10px] text-gray-500 dark:text-gray-400">
                     {fmtDateTime(r.createdAt, lang)}
                   </span>
                 </li>
               ))}
               {(detail.registrations || []).length === 0 && (
-                <li className="text-[var(--theme-subtext)]">{t("noHistory")}</li>
+                <li className="text-gray-500 dark:text-gray-400">{t("noHistory")}</li>
               )}
             </ul>
           </div>
 
           {/* Subscriptions */}
           <div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--theme-subtext)]">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
               {t("subscriptions")} · {detail.subscriptions?.length || 0}
             </p>
-            <ul className="tt-scroll max-h-40 space-y-1 overflow-y-auto pr-1 text-xs">
+            <ul className="max-h-40 space-y-1 overflow-y-auto pr-1 text-xs">
               {(detail.subscriptions || []).slice(0, 10).map((s: any) => (
                 <li
                   key={s.id}
-                  className="flex items-center justify-between rounded-lg bg-black/5 p-2 dark:bg-white/5"
+                  className="flex items-center justify-between rounded-lg bg-gray-100 dark:bg-gray-800 p-2"
                 >
-                  <span>
-                    <Badge variant="outline" className="mr-2 border-transparent text-white" style={{ background: s.plan === "max" ? GOLD : BLUE }}>
+                  <span className="flex items-center gap-2 text-gray-900 dark:text-gray-100">
+                    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                      s.plan === "max"
+                        ? "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400"
+                        : "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
+                    }`}>
                       {s.plan.toUpperCase()}
-                    </Badge>
+                    </span>
                     {s.active ? "Active" : "Inactive"}
                   </span>
-                  <span className="shrink-0 text-[10px] text-[var(--theme-subtext)]">
+                  <span className="shrink-0 text-[10px] text-gray-500 dark:text-gray-400">
                     {fmtDate(s.expiryDate, lang)}
                   </span>
                 </li>
               ))}
               {(detail.subscriptions || []).length === 0 && (
-                <li className="text-[var(--theme-subtext)]">{t("noData")}</li>
+                <li className="text-gray-500 dark:text-gray-400">{t("noData")}</li>
               )}
             </ul>
           </div>
@@ -538,12 +563,20 @@ function UserDetailBody({
       ) : null}
 
       <DialogFooter>
-        <Button variant="outline" onClick={onClose}>
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition-colors"
+        >
           {t("close")}
-        </Button>
-        <Button onClick={() => onEdit(user)} style={{ background: NAVY }} className="text-white">
+        </button>
+        <button
+          type="button"
+          onClick={() => onEdit(user)}
+          className="inline-flex items-center gap-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
+        >
           <EditIcon size={14} /> {t("edit")}
-        </Button>
+        </button>
       </DialogFooter>
     </>
   );
@@ -601,9 +634,9 @@ function UserEditDialog({
 
   return (
     <Dialog open={!!user} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-strong max-w-md">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle style={{ color: NAVY }}>{t("edit")} · {user?.username}</DialogTitle>
+          <DialogTitle>{t("edit")} · {user?.username}</DialogTitle>
           <DialogDescription>{user?.email}</DialogDescription>
         </DialogHeader>
 
@@ -648,12 +681,21 @@ function UserEditDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition-colors"
+          >
             {t("cancel")}
-          </Button>
-          <Button disabled={saving} onClick={submit} style={{ background: NAVY }} className="text-white">
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={submit}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+          >
             {saving ? t("loading") : t("save")}
-          </Button>
+          </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -690,9 +732,9 @@ function BanDialog({
 
   return (
     <Dialog open={!!user} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-strong max-w-md">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle style={{ color: RED }}>{t("banUser")} · {user?.username}</DialogTitle>
+          <DialogTitle className="text-red-600 dark:text-red-400">{t("banUser")} · {user?.username}</DialogTitle>
           <DialogDescription>{user?.email}</DialogDescription>
         </DialogHeader>
         <div className="space-y-1.5">
@@ -705,12 +747,21 @@ function BanDialog({
           />
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition-colors"
+          >
             {t("cancel")}
-          </Button>
-          <Button disabled={saving} onClick={submit} className="bg-red-600 text-white hover:bg-red-700">
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={submit}
+            className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+          >
             {saving ? t("loading") : t("banUser")}
-          </Button>
+          </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -770,9 +821,9 @@ function BalanceDialog({
 
   return (
     <Dialog open={!!user} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-strong max-w-md">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle style={{ color: NAVY }}>{t("manualAdjust")}</DialogTitle>
+          <DialogTitle>{t("manualAdjust")}</DialogTitle>
           <DialogDescription>
             {user?.username} · {formatTaka(user?.balance || 0)}
           </DialogDescription>
@@ -812,19 +863,25 @@ function BalanceDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition-colors"
+          >
             {t("cancel")}
-          </Button>
-          <Button
+          </button>
+          <button
+            type="button"
             disabled={saving}
             onClick={submit}
-            style={{
-              background: action === "add" ? GREEN : RED,
-            }}
-            className="text-white"
+            className={`px-4 py-2 text-white rounded-lg font-medium transition-colors disabled:opacity-50 ${
+              action === "add"
+                ? "bg-green-600 hover:bg-green-700"
+                : "bg-red-600 hover:bg-red-700"
+            }`}
           >
             {saving ? t("loading") : action === "add" ? t("add") : t("deduct")}
-          </Button>
+          </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -834,9 +891,9 @@ function BalanceDialog({
 // ---------- Stat ----------
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-black/5 p-2 dark:bg-white/10">
-      <p className="text-[10px] uppercase tracking-wider text-[var(--theme-subtext)]">{label}</p>
-      <p className="truncate text-sm font-bold" style={{ color: NAVY }}>
+    <div className="rounded-lg bg-gray-100 dark:bg-gray-800 p-2">
+      <p className="text-[10px] uppercase tracking-wider text-gray-500 dark:text-gray-400">{label}</p>
+      <p className="truncate text-sm font-bold text-gray-900 dark:text-gray-100">
         {value}
       </p>
     </div>
@@ -851,14 +908,11 @@ function EmptyState({
   message: string;
 }) {
   return (
-    <div className="glass flex flex-col items-center justify-center gap-3 py-12 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black/5 text-[var(--theme-subtext)] dark:bg-white/10">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 py-12 text-center shadow-sm">
+      <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-gray-100 text-gray-400 dark:bg-gray-800">
         <Icon size={28} />
       </div>
-      <p className="text-sm text-[var(--theme-subtext)]">{message}</p>
+      <p className="text-sm text-gray-500 dark:text-gray-400">{message}</p>
     </div>
   );
 }
-
-// silence unused imports
-void AMBER;

@@ -1,0 +1,865 @@
+     1→"use client";
+     2→
+     3→import { useCallback, useEffect, useMemo, useState } from "react";
+     4→import type { ReactNode } from "react";
+     5→import { useAppStore, useT } from "@/lib/store";
+     6→import { api, formatTaka } from "@/lib/api";
+     7→import { useToast } from "@/hooks/use-toast";
+     8→import { Button } from "@/components/ui/button";
+     9→import { Input } from "@/components/ui/input";
+    10→import { Label } from "@/components/ui/label";
+    11→import { Textarea } from "@/components/ui/textarea";
+    12→import { Badge } from "@/components/ui/badge";
+    13→import { Skeleton } from "@/components/ui/skeleton";
+    14→import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+    15→import {
+    16→  Select,
+    17→  SelectTrigger,
+    18→  SelectValue,
+    19→  SelectContent,
+    20→  SelectItem,
+    21→} from "@/components/ui/select";
+    22→import {
+    23→  Dialog,
+    24→  DialogContent,
+    25→  DialogHeader,
+    26→  DialogTitle,
+    27→  DialogDescription,
+    28→  DialogFooter,
+    29→} from "@/components/ui/dialog";
+    30→import {
+    31→  UsersIcon,
+    32→  SearchIcon,
+    33→  EditIcon,
+    34→  BanIcon,
+    35→  CheckIcon,
+    36→  MailIcon,
+    37→  PlusIcon,
+    38→} from "@/components/icons";
+    39→import type { SafeUser, Role, ProStatus } from "@/lib/types";
+    40→import { fmtDate, fmtDateTime, NAVY, GREEN, AMBER, RED, BLUE, GOLD } from "./_helpers";
+    41→
+    42→const FILTER_TABS = [
+    43→  { id: "all", labelKey: "all" },
+    44→  { id: "active", labelKey: "active" },
+    45→  { id: "banned", labelKey: "cancelled" }, // closest key for "banned"
+    46→  { id: "pro", labelKey: "pro" },
+    47→  { id: "max", labelKey: "max" },
+    48→  { id: "free", labelKey: "free" },
+    49→];
+    50→
+    51→function proColor(p: string): string {
+    52→  return p === "max" ? GOLD : p === "pro" ? BLUE : "#9CA3AF";
+    53→}
+    54→function roleColor(r: string): string {
+    55→  return r === "superadmin" ? "#7C3AED" : r === "admin" ? NAVY : r === "moderator" ? "#0891B2" : "#9CA3AF";
+    56→}
+    57→
+    58→export default function AdminUsers() {
+    59→  const t = useT();
+    60→  const lang = useAppStore((s) => s.language);
+    61→  const setAdminTab = useAppStore((s) => s.setAdminTab);
+    62→  const patchUserStore = useAppStore((s) => s.patchUser);
+    63→  const currentUser = useAppStore((s) => s.user);
+    64→  const { toast } = useToast();
+    65→
+    66→  const [users, setUsers] = useState<SafeUser[]>([]);
+    67→  const [loading, setLoading] = useState(true);
+    68→  const [filterTab, setFilterTab] = useState<string>("all");
+    69→  const [search, setSearch] = useState("");
+    70→
+    71→  // Dialog state
+    72→  const [detail, setDetail] = useState<SafeUser | null>(null);
+    73→  const [editing, setEditing] = useState<SafeUser | null>(null);
+    74→  const [banTarget, setBanTarget] = useState<SafeUser | null>(null);
+    75→  const [balanceTarget, setBalanceTarget] = useState<SafeUser | null>(null);
+    76→
+    77→  const fetchUsers = useCallback(async () => {
+    78→    setLoading(true);
+    79→    try {
+    80→      const params = new URLSearchParams();
+    81→      if (filterTab === "active" || filterTab === "banned") params.set("filter", filterTab);
+    82→      else if (filterTab === "pro" || filterTab === "max" || filterTab === "free") params.set("filter", filterTab);
+    83→      const url = `/api/users${params.toString() ? `?${params.toString()}` : ""}`;
+    84→      const res: any = await api.get(url);
+    85→      setUsers(res?.users || []);
+    86→    } catch {
+    87→      setUsers([]);
+    88→    } finally {
+    89→      setLoading(false);
+    90→    }
+    91→  }, [filterTab]);
+    92→
+    93→  useEffect(() => {
+    94→    const id = setTimeout(fetchUsers, 200);
+    95→    return () => clearTimeout(id);
+    96→  }, [fetchUsers]);
+    97→
+    98→  const filtered = useMemo(() => {
+    99→    if (!search.trim()) return users;
+   100→    const q = search.trim().toLowerCase();
+   101→    return users.filter(
+   102→      (u) =>
+   103→        u.name.toLowerCase().includes(q) ||
+   104→        u.username.toLowerCase().includes(q) ||
+   105→        u.email.toLowerCase().includes(q) ||
+   106→        u.ttid.toLowerCase().includes(q) ||
+   107→        (u.phone || "").toLowerCase().includes(q)
+   108→    );
+   109→  }, [users, search]);
+   110→
+   111→  const openMailFor = (user: SafeUser) => {
+   112→    try {
+   113→      sessionStorage.setItem("adminMailRecipient", JSON.stringify({ id: user.id, name: user.name }));
+   114→    } catch {
+   115→      // ignore
+   116→    }
+   117→    setAdminTab("mail");
+   118→  };
+   119→
+   120→  const handleBan = async (reason: string) => {
+   121→    if (!banTarget) return;
+   122→    try {
+   123→      await api.post(`/api/users/${banTarget.id}/ban`, { reason });
+   124→      toast({ title: t("success"), description: `${t("banUser")} · ${banTarget.username}` });
+   125→      setBanTarget(null);
+   126→      await fetchUsers();
+   127→    } catch (e: any) {
+   128→      toast({ title: t("error"), description: e?.message || "Failed", variant: "destructive" });
+   129→    }
+   130→  };
+   131→
+   132→  const handleUnban = async (user: SafeUser) => {
+   133→    try {
+   134→      await api.post(`/api/users/${user.id}/unban`);
+   135→      toast({ title: t("success"), description: `${t("unbanUser")} · ${user.username}` });
+   136→      await fetchUsers();
+   137→    } catch (e: any) {
+   138→      toast({ title: t("error"), description: e?.message || "Failed", variant: "destructive" });
+   139→    }
+   140→  };
+   141→
+   142→  // Keep store in sync if admin edits self
+   143→  const onUserSaved = (saved: SafeUser) => {
+   144→    if (currentUser?.id === saved.id) patchUserStore(saved);
+   145→    setEditing(null);
+   146→    setDetail(saved);
+   147→    fetchUsers();
+   148→  };
+   149→
+   150→  return (
+   151→    <div className="space-y-5">
+   152→      {/* Header */}
+   153→      <div className="flex flex-wrap items-center justify-between gap-3">
+   154→        <div>
+   155→          <h2 className="text-xl font-bold md:text-2xl" style={{ color: NAVY }}>
+   156→            {t("users")}
+   157→          </h2>
+   158→          <p className="text-xs text-[var(--theme-subtext)] md:text-sm">
+   159→            {filtered.length} / {users.length}
+   160→          </p>
+   161→        </div>
+   162→      </div>
+   163→
+   164→      {/* Filters + search */}
+   165→      <div className="space-y-2">
+   166→        <div className="tt-scroll flex gap-1.5 overflow-x-auto pb-1">
+   167→          {FILTER_TABS.map((tab) => {
+   168→            const active = filterTab === tab.id;
+   169→            return (
+   170→              <button
+   171→                key={tab.id}
+   172→                type="button"
+   173→                onClick={() => setFilterTab(tab.id)}
+   174→                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
+   175→                  active
+   176→                    ? "text-white shadow-md"
+   177→                    : "bg-black/5 text-[var(--theme-subtext)] hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/20"
+   178→                }`}
+   179→                style={active ? { background: NAVY } : undefined}
+   180→              >
+   181→                {tab.id === "banned" ? "Banned" : t(tab.labelKey)}
+   182→              </button>
+   183→            );
+   184→          })}
+   185→        </div>
+   186→        <div className="relative w-full sm:max-w-sm">
+   187→          <SearchIcon
+   188→            size={14}
+   189→            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-subtext)]"
+   190→          />
+   191→          <Input
+   192→            value={search}
+   193→            onChange={(e) => setSearch(e.target.value)}
+   194→            placeholder={t("search")}
+   195→            className="pl-9"
+   196→          />
+   197→        </div>
+   198→      </div>
+   199→
+   200→      {/* List */}
+   201→      {loading ? (
+   202→        <div className="grid gap-3 md:grid-cols-2">
+   203→          {Array.from({ length: 4 }).map((_, i) => (
+   204→            <Skeleton key={i} className="h-32 w-full rounded-2xl" />
+   205→          ))}
+   206→        </div>
+   207→      ) : filtered.length === 0 ? (
+   208→        <EmptyState Icon={UsersIcon} message={t("noData")} />
+   209→      ) : (
+   210→        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+   211→          {filtered.map((u) => (
+   212→            <UserCard
+   213→              key={u.id}
+   214→              user={u}
+   215→              lang={lang}
+   216→              onView={() => setDetail(u)}
+   217→              onEdit={() => setEditing(u)}
+   218→              onBan={() => setBanTarget(u)}
+   219→              onUnban={() => handleUnban(u)}
+   220→              onBalance={() => setBalanceTarget(u)}
+   221→              onMail={() => openMailFor(u)}
+   222→              t={t}
+   223→            />
+   224→          ))}
+   225→        </div>
+   226→      )}
+   227→
+   228→      {/* Detail dialog */}
+   229→      <UserDetailDialog
+   230→        user={detail}
+   231→        onOpenChange={(v) => !v && setDetail(null)}
+   232→        onEdit={(u) => {
+   233→          setDetail(null);
+   234→          setEditing(u);
+   235→        }}
+   236→      />
+   237→
+   238→      {/* Edit dialog */}
+   239→      <UserEditDialog
+   240→        user={editing}
+   241→        onOpenChange={(v) => !v && setEditing(null)}
+   242→        onSaved={onUserSaved}
+   243→      />
+   244→
+   245→      {/* Ban dialog */}
+   246→      <BanDialog
+   247→        user={banTarget}
+   248→        onOpenChange={(v) => !v && setBanTarget(null)}
+   249→        onConfirm={handleBan}
+   250→      />
+   251→
+   252→      {/* Balance dialog */}
+   253→      <BalanceDialog
+   254→        user={balanceTarget}
+   255→        onOpenChange={(v) => !v && setBalanceTarget(null)}
+   256→        onDone={async () => {
+   257→          setBalanceTarget(null);
+   258→          await fetchUsers();
+   259→        }}
+   260→      />
+   261→
+   262→      {/* silence unused */}
+   263→      <span className="hidden">{t("resetPassword")}</span>
+   264→    </div>
+   265→  );
+   266→}
+   267→
+   268→// ---------- User Card ----------
+   269→function UserCard({
+   270→  user,
+   271→  lang,
+   272→  onView,
+   273→  onEdit,
+   274→  onBan,
+   275→  onUnban,
+   276→  onBalance,
+   277→  onMail,
+   278→  t,
+   279→}: {
+   280→  user: SafeUser;
+   281→  lang: string;
+   282→  onView: () => void;
+   283→  onEdit: () => void;
+   284→  onBan: () => void;
+   285→  onUnban: () => void;
+   286→  onBalance: () => void;
+   287→  onMail: () => void;
+   288→  t: (k: string) => string;
+   289→}) {
+   290→  return (
+   291→    <div className="glass hover-lift flex flex-col gap-3 p-4">
+   292→      <div className="flex items-start gap-3">
+   293→        <Avatar className="size-11 shrink-0">
+   294→          {user.avatarUrl ? <AvatarImage src={user.avatarUrl} alt={user.name} /> : null}
+   295→          <AvatarFallback style={{ background: NAVY, color: "#fff" }}>
+   296→            {(user.name || "?").slice(0, 1).toUpperCase()}
+   297→          </AvatarFallback>
+   298→        </Avatar>
+   299→        <div className="min-w-0 flex-1">
+   300→          <div className="flex items-center gap-2">
+   301→            <p className="truncate text-sm font-bold" style={{ color: NAVY }}>
+   302→              {user.name}
+   303→            </p>
+   304→            {user.banned && (
+   305→              <Badge className="border-transparent bg-red-600 text-[10px] text-white">
+   306→                Banned
+   307→              </Badge>
+   308→            )}
+   309→          </div>
+   310→          <p className="truncate text-xs text-[var(--theme-subtext)]">
+   311→            @{user.username} · {user.ttid}
+   312→          </p>
+   313→          <p className="truncate text-[10px] text-[var(--theme-subtext)]">
+   314→            {user.email} · {user.phone || "—"}
+   315→          </p>
+   316→        </div>
+   317→      </div>
+   318→
+   319→      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+   320→        <Badge
+   321→          variant="outline"
+   322→          className="border-transparent text-white"
+   323→          style={{ background: proColor(user.proStatus) }}
+   324→        >
+   325→          {user.proStatus.toUpperCase()}
+   326→        </Badge>
+   327→        <Badge
+   328→          variant="outline"
+   329→          className="border-transparent text-white"
+   330→          style={{ background: roleColor(user.role) }}
+   331→        >
+   332→          {user.role}
+   333→        </Badge>
+   334→        <span className="rounded-full bg-black/5 px-2 py-0.5 font-semibold text-green-600 dark:bg-white/10">
+   335→          {formatTaka(user.balance)}
+   336→        </span>
+   337→      </div>
+   338→
+   339→      <div className="grid grid-cols-2 gap-2 text-[11px] text-[var(--theme-subtext)]">
+   340→        <span>
+   341→          {t("totalMatches")}: <b style={{ color: NAVY }}>{user.totalMatches}</b>
+   342→        </span>
+   343→        <span>
+   344→          {t("date")}: <b style={{ color: NAVY }}>{fmtDate(user.joinedDate, lang)}</b>
+   345→        </span>
+   346→      </div>
+   347→
+   348→      <div className="mt-1 flex flex-wrap items-center gap-1.5 border-t border-black/5 pt-3 dark:border-white/10">
+   349→        <Button size="sm" variant="ghost" className="h-8 gap-1 px-2" onClick={onView}>
+   350→          <SearchIcon size={14} /> {t("viewDetails")}
+   351→        </Button>
+   352→        <Button size="sm" variant="ghost" className="h-8 gap-1 px-2" onClick={onEdit}>
+   353→          <EditIcon size={14} /> {t("edit")}
+   354→        </Button>
+   355→        <Button size="sm" variant="ghost" className="h-8 gap-1 px-2 text-amber-600" onClick={onBalance}>
+   356→          <PlusIcon size={14} /> {t("manualAdjust")}
+   357→        </Button>
+   358→        <Button size="sm" variant="ghost" className="h-8 gap-1 px-2 text-blue-600" onClick={onMail}>
+   359→          <MailIcon size={14} /> {t("sendMail")}
+   360→        </Button>
+   361→        {user.banned ? (
+   362→          <Button size="sm" variant="ghost" className="h-8 gap-1 px-2 text-green-600" onClick={onUnban}>
+   363→            <CheckIcon size={14} /> {t("unbanUser")}
+   364→          </Button>
+   365→        ) : (
+   366→          <Button size="sm" variant="ghost" className="h-8 gap-1 px-2 text-red-600" onClick={onBan}>
+   367→            <BanIcon size={14} /> {t("banUser")}
+   368→          </Button>
+   369→        )}
+   370→      </div>
+   371→    </div>
+   372→  );
+   373→}
+   374→
+   375→// ---------- Detail dialog ----------
+   376→function UserDetailDialog({
+   377→  user,
+   378→  onOpenChange,
+   379→  onEdit,
+   380→}: {
+   381→  user: SafeUser | null;
+   382→  onOpenChange: (v: boolean) => void;
+   383→  onEdit: (u: SafeUser) => void;
+   384→}) {
+   385→  return (
+   386→    <Dialog open={!!user} onOpenChange={onOpenChange}>
+   387→      <DialogContent className="glass-strong max-h-[90vh] max-w-2xl overflow-y-auto">
+   388→        {user ? (
+   389→          <UserDetailBody
+   390→            key={user.id}
+   391→            user={user}
+   392→            onClose={() => onOpenChange(false)}
+   393→            onEdit={onEdit}
+   394→          />
+   395→        ) : null}
+   396→      </DialogContent>
+   397→    </Dialog>
+   398→  );
+   399→}
+   400→
+   401→function UserDetailBody({
+   402→  user,
+   403→  onClose,
+   404→  onEdit,
+   405→}: {
+   406→  user: SafeUser;
+   407→  onClose: () => void;
+   408→  onEdit: (u: SafeUser) => void;
+   409→}) {
+   410→  const t = useT();
+   411→  const lang = useAppStore((s) => s.language);
+   412→  const [detail, setDetail] = useState<any>(null);
+   413→  const [loading, setLoading] = useState(true);
+   414→
+   415→  useEffect(() => {
+   416→    let cancelled = false;
+   417→    api
+   418→      .get(`/api/users/${user.id}`)
+   419→      .then((res: any) => {
+   420→        if (!cancelled) setDetail(res?.user || null);
+   421→      })
+   422→      .catch(() => {
+   423→        if (!cancelled) setDetail(null);
+   424→      })
+   425→      .finally(() => {
+   426→        if (!cancelled) setLoading(false);
+   427→      });
+   428→    return () => {
+   429→      cancelled = true;
+   430→    };
+   431→  }, [user.id]);
+   432→
+   433→  return (
+   434→    <>
+   435→      <DialogHeader>
+   436→        <DialogTitle style={{ color: NAVY }}>{t("viewDetails")}</DialogTitle>
+   437→        <DialogDescription>
+   438→          @{user.username} · {user.ttid}
+   439→        </DialogDescription>
+   440→      </DialogHeader>
+   441→
+   442→      {/* Profile */}
+   443→      <div className="glass flex items-center gap-3 p-4">
+   444→        <Avatar className="size-14 shrink-0">
+   445→          {user.avatarUrl ? <AvatarImage src={user.avatarUrl} alt={user.name} /> : null}
+   446→          <AvatarFallback style={{ background: NAVY, color: "#fff" }}>
+   447→            {(user.name || "?").slice(0, 1).toUpperCase()}
+   448→          </AvatarFallback>
+   449→        </Avatar>
+   450→        <div className="min-w-0 flex-1">
+   451→          <p className="truncate text-base font-bold">{user.name}</p>
+   452→          <p className="truncate text-xs text-[var(--theme-subtext)]">{user.email}</p>
+   453→          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+   454→            <Badge variant="outline" className="border-transparent text-white" style={{ background: proColor(user.proStatus) }}>
+   455→              {user.proStatus.toUpperCase()}
+   456→            </Badge>
+   457→            <Badge variant="outline" className="border-transparent text-white" style={{ background: roleColor(user.role) }}>
+   458→              {user.role}
+   459→            </Badge>
+   460→            <span className="font-semibold text-green-600">{formatTaka(user.balance)}</span>
+   461→          </div>
+   462→        </div>
+   463→      </div>
+   464→
+   465→      {/* Stats grid */}
+   466→      <div className="grid grid-cols-2 gap-2 text-xs md:grid-cols-4">
+   467→        <Stat label={t("totalMatches")} value={String(user.totalMatches)} />
+   468→        <Stat label="Score" value={String(user.totalScore)} />
+   469→        <Stat label={t("date")} value={fmtDate(user.joinedDate, lang)} />
+   470→        <Stat
+   471→          label={t("expiresOn")}
+   472→          value={user.proExpiry ? fmtDate(user.proExpiry, lang) : "—"}
+   473→        />
+   474→      </div>
+   475→
+   476→      {user.banReason ? (
+   477→        <div className="glass rounded-xl border-l-4 border-red-500 p-3 text-xs">
+   478→          <p className="font-semibold text-red-600">{t("banReasonLabel")}</p>
+   479→          <p className="text-[var(--theme-subtext)]">{user.banReason}</p>
+   480→        </div>
+   481→      ) : null}
+   482→
+   483→      {loading ? (
+   484→        <Skeleton className="h-32 w-full rounded-xl" />
+   485→      ) : detail ? (
+   486→        <>
+   487→          {/* Match history */}
+   488→          <div>
+   489→            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--theme-subtext)]">
+   490→              {t("matchHistory")} · {detail.registrations?.length || 0}
+   491→            </p>
+   492→            <ul className="tt-scroll max-h-40 space-y-1 overflow-y-auto pr-1 text-xs">
+   493→              {(detail.registrations || []).slice(0, 10).map((r: any) => (
+   494→                <li
+   495→                  key={r.id}
+   496→                  className="flex items-center justify-between rounded-lg bg-black/5 p-2 dark:bg-white/5"
+   497→                >
+   498→                  <span className="truncate">{r.tournamentName}</span>
+   499→                  <span className="shrink-0 text-[10px] text-[var(--theme-subtext)]">
+   500→                    {fmtDateTime(r.createdAt, lang)}
+   501→                  </span>
+   502→                </li>
+   503→              ))}
+   504→              {(detail.registrations || []).length === 0 && (
+   505→                <li className="text-[var(--theme-subtext)]">{t("noHistory")}</li>
+   506→              )}
+   507→            </ul>
+   508→          </div>
+   509→
+   510→          {/* Subscriptions */}
+   511→          <div>
+   512→            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--theme-subtext)]">
+   513→              {t("subscriptions")} · {detail.subscriptions?.length || 0}
+   514→            </p>
+   515→            <ul className="tt-scroll max-h-40 space-y-1 overflow-y-auto pr-1 text-xs">
+   516→              {(detail.subscriptions || []).slice(0, 10).map((s: any) => (
+   517→                <li
+   518→                  key={s.id}
+   519→                  className="flex items-center justify-between rounded-lg bg-black/5 p-2 dark:bg-white/5"
+   520→                >
+   521→                  <span>
+   522→                    <Badge variant="outline" className="mr-2 border-transparent text-white" style={{ background: s.plan === "max" ? GOLD : BLUE }}>
+   523→                      {s.plan.toUpperCase()}
+   524→                    </Badge>
+   525→                    {s.active ? "Active" : "Inactive"}
+   526→                  </span>
+   527→                  <span className="shrink-0 text-[10px] text-[var(--theme-subtext)]">
+   528→                    {fmtDate(s.expiryDate, lang)}
+   529→                  </span>
+   530→                </li>
+   531→              ))}
+   532→              {(detail.subscriptions || []).length === 0 && (
+   533→                <li className="text-[var(--theme-subtext)]">{t("noData")}</li>
+   534→              )}
+   535→            </ul>
+   536→          </div>
+   537→        </>
+   538→      ) : null}
+   539→
+   540→      <DialogFooter>
+   541→        <Button variant="outline" onClick={onClose}>
+   542→          {t("close")}
+   543→        </Button>
+   544→        <Button onClick={() => onEdit(user)} style={{ background: NAVY }} className="text-white">
+   545→          <EditIcon size={14} /> {t("edit")}
+   546→        </Button>
+   547→      </DialogFooter>
+   548→    </>
+   549→  );
+   550→}
+   551→
+   552→// ---------- Edit dialog ----------
+   553→function UserEditDialog({
+   554→  user,
+   555→  onOpenChange,
+   556→  onSaved,
+   557→}: {
+   558→  user: SafeUser | null;
+   559→  onOpenChange: (v: boolean) => void;
+   560→  onSaved: (u: SafeUser) => void;
+   561→}) {
+   562→  const t = useT();
+   563→  const { toast } = useToast();
+   564→  const [name, setName] = useState("");
+   565→  const [phone, setPhone] = useState("");
+   566→  const [proStatus, setProStatus] = useState<ProStatus>("free");
+   567→  const [role, setRole] = useState<Role>("player");
+   568→  const [saving, setSaving] = useState(false);
+   569→
+   570→  useEffect(() => {
+   571→    if (user) {
+   572→      setName(user.name);
+   573→      setPhone(user.phone || "");
+   574→      setProStatus(user.proStatus);
+   575→      setRole(user.role);
+   576→    }
+   577→  }, [user]);
+   578→
+   579→  const submit = async () => {
+   580→    if (!user) return;
+   581→    if (!name.trim()) {
+   582→      toast({ title: t("error"), description: "Name required", variant: "destructive" });
+   583→      return;
+   584→    }
+   585→    setSaving(true);
+   586→    try {
+   587→      const res: any = await api.patch(`/api/users/${user.id}`, {
+   588→        name: name.trim(),
+   589→        phone: phone.trim() || null,
+   590→        proStatus,
+   591→        role,
+   592→      });
+   593→      toast({ title: t("success"), description: t("update") });
+   594→      onSaved(res?.user ? { ...user, ...res.user } : user);
+   595→    } catch (e: any) {
+   596→      toast({ title: t("error"), description: e?.message || "Failed", variant: "destructive" });
+   597→    } finally {
+   598→      setSaving(false);
+   599→    }
+   600→  };
+   601→
+   602→  return (
+   603→    <Dialog open={!!user} onOpenChange={onOpenChange}>
+   604→      <DialogContent className="glass-strong max-w-md">
+   605→        <DialogHeader>
+   606→          <DialogTitle style={{ color: NAVY }}>{t("edit")} · {user?.username}</DialogTitle>
+   607→          <DialogDescription>{user?.email}</DialogDescription>
+   608→        </DialogHeader>
+   609→
+   610→        <div className="space-y-3">
+   611→          <div className="space-y-1.5">
+   612→            <Label className="text-xs font-semibold">{t("fullName")}</Label>
+   613→            <Input value={name} onChange={(e) => setName(e.target.value)} />
+   614→          </div>
+   615→          <div className="space-y-1.5">
+   616→            <Label className="text-xs font-semibold">{t("phone")}</Label>
+   617→            <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
+   618→          </div>
+   619→          <div className="grid grid-cols-2 gap-3">
+   620→            <div className="space-y-1.5">
+   621→              <Label className="text-xs font-semibold">{t("plan")}</Label>
+   622→              <Select value={proStatus} onValueChange={(v) => setProStatus(v as ProStatus)}>
+   623→                <SelectTrigger className="w-full">
+   624→                  <SelectValue />
+   625→                </SelectTrigger>
+   626→                <SelectContent>
+   627→                  <SelectItem value="free">{t("free")}</SelectItem>
+   628→                  <SelectItem value="pro">{t("pro")}</SelectItem>
+   629→                  <SelectItem value="max">{t("max")}</SelectItem>
+   630→                </SelectContent>
+   631→              </Select>
+   632→            </div>
+   633→            <div className="space-y-1.5">
+   634→              <Label className="text-xs font-semibold">{t("role")}</Label>
+   635→              <Select value={role} onValueChange={(v) => setRole(v as Role)}>
+   636→                <SelectTrigger className="w-full">
+   637→                  <SelectValue />
+   638→                </SelectTrigger>
+   639→                <SelectContent>
+   640→                  <SelectItem value="player">Player</SelectItem>
+   641→                  <SelectItem value="moderator">{t("moderator")}</SelectItem>
+   642→                  <SelectItem value="admin">Admin</SelectItem>
+   643→                  <SelectItem value="superadmin">{t("superadmin")}</SelectItem>
+   644→                </SelectContent>
+   645→              </Select>
+   646→            </div>
+   647→          </div>
+   648→        </div>
+   649→
+   650→        <DialogFooter>
+   651→          <Button variant="outline" onClick={() => onOpenChange(false)}>
+   652→            {t("cancel")}
+   653→          </Button>
+   654→          <Button disabled={saving} onClick={submit} style={{ background: NAVY }} className="text-white">
+   655→            {saving ? t("loading") : t("save")}
+   656→          </Button>
+   657→        </DialogFooter>
+   658→      </DialogContent>
+   659→    </Dialog>
+   660→  );
+   661→}
+   662→
+   663→// ---------- Ban dialog ----------
+   664→function BanDialog({
+   665→  user,
+   666→  onOpenChange,
+   667→  onConfirm,
+   668→}: {
+   669→  user: SafeUser | null;
+   670→  onOpenChange: (v: boolean) => void;
+   671→  onConfirm: (reason: string) => void;
+   672→}) {
+   673→  const t = useT();
+   674→  const [reason, setReason] = useState("");
+   675→  const [saving, setSaving] = useState(false);
+   676→
+   677→  useEffect(() => {
+   678→    if (user) setReason("");
+   679→  }, [user]);
+   680→
+   681→  const submit = async () => {
+   682→    setSaving(true);
+   683→    try {
+   684→      await onConfirm(reason.trim() || "Banned by admin");
+   685→      setReason("");
+   686→    } finally {
+   687→      setSaving(false);
+   688→    }
+   689→  };
+   690→
+   691→  return (
+   692→    <Dialog open={!!user} onOpenChange={onOpenChange}>
+   693→      <DialogContent className="glass-strong max-w-md">
+   694→        <DialogHeader>
+   695→          <DialogTitle style={{ color: RED }}>{t("banUser")} · {user?.username}</DialogTitle>
+   696→          <DialogDescription>{user?.email}</DialogDescription>
+   697→        </DialogHeader>
+   698→        <div className="space-y-1.5">
+   699→          <Label className="text-xs font-semibold">{t("banReasonLabel")}</Label>
+   700→          <Textarea
+   701→            value={reason}
+   702→            onChange={(e) => setReason(e.target.value)}
+   703→            rows={3}
+   704→            placeholder={t("banReasonLabel")}
+   705→          />
+   706→        </div>
+   707→        <DialogFooter>
+   708→          <Button variant="outline" onClick={() => onOpenChange(false)}>
+   709→            {t("cancel")}
+   710→          </Button>
+   711→          <Button disabled={saving} onClick={submit} className="bg-red-600 text-white hover:bg-red-700">
+   712→            {saving ? t("loading") : t("banUser")}
+   713→          </Button>
+   714→        </DialogFooter>
+   715→      </DialogContent>
+   716→    </Dialog>
+   717→  );
+   718→}
+   719→
+   720→// ---------- Balance dialog ----------
+   721→function BalanceDialog({
+   722→  user,
+   723→  onOpenChange,
+   724→  onDone,
+   725→}: {
+   726→  user: SafeUser | null;
+   727→  onOpenChange: (v: boolean) => void;
+   728→  onDone: () => void;
+   729→}) {
+   730→  const t = useT();
+   731→  const { toast } = useToast();
+   732→  const [action, setAction] = useState<"add" | "deduct">("add");
+   733→  const [amount, setAmount] = useState("");
+   734→  const [reason, setReason] = useState("");
+   735→  const [saving, setSaving] = useState(false);
+   736→
+   737→  useEffect(() => {
+   738→    if (user) {
+   739→      setAction("add");
+   740→      setAmount("");
+   741→      setReason("");
+   742→    }
+   743→  }, [user]);
+   744→
+   745→  const submit = async () => {
+   746→    if (!user) return;
+   747→    const amt = Number(amount);
+   748→    if (!amt || amt <= 0) {
+   749→      toast({ title: t("error"), description: "Invalid amount", variant: "destructive" });
+   750→      return;
+   751→    }
+   752→    setSaving(true);
+   753→    try {
+   754→      await api.post(`/api/users/${user.id}/balance`, {
+   755→        action,
+   756→        amount: amt,
+   757→        reason: reason.trim() || undefined,
+   758→      });
+   759→      toast({
+   760→        title: t("success"),
+   761→        description: `${action === "add" ? "+" : "-"}${formatTaka(amt)}`,
+   762→      });
+   763→      onDone();
+   764→    } catch (e: any) {
+   765→      toast({ title: t("error"), description: e?.message || "Failed", variant: "destructive" });
+   766→    } finally {
+   767→      setSaving(false);
+   768→    }
+   769→  };
+   770→
+   771→  return (
+   772→    <Dialog open={!!user} onOpenChange={onOpenChange}>
+   773→      <DialogContent className="glass-strong max-w-md">
+   774→        <DialogHeader>
+   775→          <DialogTitle style={{ color: NAVY }}>{t("manualAdjust")}</DialogTitle>
+   776→          <DialogDescription>
+   777→            {user?.username} · {formatTaka(user?.balance || 0)}
+   778→          </DialogDescription>
+   779→        </DialogHeader>
+   780→
+   781→        <div className="space-y-3">
+   782→          <div className="space-y-1.5">
+   783→            <Label className="text-xs font-semibold">{t("addOrDeduct")}</Label>
+   784→            <Select value={action} onValueChange={(v) => setAction(v as "add" | "deduct")}>
+   785→              <SelectTrigger className="w-full">
+   786→                <SelectValue />
+   787→              </SelectTrigger>
+   788→              <SelectContent>
+   789→                <SelectItem value="add">{t("add")}</SelectItem>
+   790→                <SelectItem value="deduct">{t("deduct")}</SelectItem>
+   791→              </SelectContent>
+   792→            </Select>
+   793→          </div>
+   794→          <div className="space-y-1.5">
+   795→            <Label className="text-xs font-semibold">{t("amount")} (৳)</Label>
+   796→            <Input
+   797→              type="number"
+   798→              value={amount}
+   799→              onChange={(e) => setAmount(e.target.value)}
+   800→              placeholder="100"
+   801→            />
+   802→          </div>
+   803→          <div className="space-y-1.5">
+   804→            <Label className="text-xs font-semibold">{t("reason")}</Label>
+   805→            <Textarea
+   806→              value={reason}
+   807→              onChange={(e) => setReason(e.target.value)}
+   808→              rows={2}
+   809→              placeholder={t("reason")}
+   810→            />
+   811→          </div>
+   812→        </div>
+   813→
+   814→        <DialogFooter>
+   815→          <Button variant="outline" onClick={() => onOpenChange(false)}>
+   816→            {t("cancel")}
+   817→          </Button>
+   818→          <Button
+   819→            disabled={saving}
+   820→            onClick={submit}
+   821→            style={{
+   822→              background: action === "add" ? GREEN : RED,
+   823→            }}
+   824→            className="text-white"
+   825→          >
+   826→            {saving ? t("loading") : action === "add" ? t("add") : t("deduct")}
+   827→          </Button>
+   828→        </DialogFooter>
+   829→      </DialogContent>
+   830→    </Dialog>
+   831→  );
+   832→}
+   833→
+   834→// ---------- Stat ----------
+   835→function Stat({ label, value }: { label: string; value: string }) {
+   836→  return (
+   837→    <div className="rounded-xl bg-black/5 p-2 dark:bg-white/10">
+   838→      <p className="text-[10px] uppercase tracking-wider text-[var(--theme-subtext)]">{label}</p>
+   839→      <p className="truncate text-sm font-bold" style={{ color: NAVY }}>
+   840→        {value}
+   841→      </p>
+   842→    </div>
+   843→  );
+   844→}
+   845→
+   846→function EmptyState({
+   847→  Icon,
+   848→  message,
+   849→}: {
+   850→  Icon: (props: any) => ReactNode;
+   851→  message: string;
+   852→}) {
+   853→  return (
+   854→    <div className="glass flex flex-col items-center justify-center gap-3 py-12 text-center">
+   855→      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black/5 text-[var(--theme-subtext)] dark:bg-white/10">
+   856→        <Icon size={28} />
+   857→      </div>
+   858→      <p className="text-sm text-[var(--theme-subtext)]">{message}</p>
+   859→    </div>
+   860→  );
+   861→}
+   862→
+   863→// silence unused imports
+   864→void AMBER;
+   865→
