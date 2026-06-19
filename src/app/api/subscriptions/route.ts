@@ -93,67 +93,96 @@ export async function POST(req: Request) {
     expiry.setDate(expiry.getDate() + 30);
 
     // Demo: auto-activate
-    const result = await db.$transaction(async (tx) => {
-      // Deactivate previous active subs for this user (best-effort)
-      await tx.subscription.updateMany({
-        where: { userId: user.id, active: true },
-        data: { active: false },
+    //
+    // RACE-SAFE IDEMPOTENCY: If two simultaneous requests pass the SELECT above,
+    // the $transaction below will throw Prisma P2002 (unique constraint on
+    // idempotencyKey). We catch that and return the existing transaction.
+    try {
+      const result = await db.$transaction(async (tx) => {
+        // Deactivate previous active subs for this user (best-effort)
+        await tx.subscription.updateMany({
+          where: { userId: user.id, active: true },
+          data: { active: false },
+        });
+
+        const sub = await tx.subscription.create({
+          data: {
+            userId: user.id,
+            plan,
+            purchaseDate: now,
+            expiryDate: expiry,
+            paymentMethod: method || null,
+            transactionId: String(txId).trim(),
+            active: true,
+            amount,
+          },
+        });
+
+        const updatedUser = await tx.user.update({
+          where: { id: user.id },
+          data: { proStatus: plan, proExpiry: expiry },
+        });
+
+        const txn = await tx.transaction.create({
+          data: {
+            userId: user.id,
+            type: "subscription",
+            method: method || null,
+            amount,
+            txId: String(txId).trim(),
+            status: "approved",
+            reason: `Subscription: ${plan} plan (30 days)`,
+            approvedBy: "system",
+            approvedAt: now,
+            idempotencyKey: idempotencyKey ? String(idempotencyKey).trim() : null,
+          },
+        });
+
+        return { sub, user: updatedUser, txn };
       });
 
-      const sub = await tx.subscription.create({
-        data: {
-          userId: user.id,
-          plan,
-          purchaseDate: now,
-          expiryDate: expiry,
-          paymentMethod: method || null,
-          transactionId: String(txId),
-          active: true,
-          amount,
+      return json(
+        {
+          subscription: serializeSub(result.sub),
+          transaction: {
+            id: result.txn.id,
+            status: result.txn.status,
+            amount: result.txn.amount,
+          },
+          user: {
+            proStatus: result.user.proStatus,
+            proExpiry: result.user.proExpiry
+              ? result.user.proExpiry.toISOString()
+              : null,
+            balance: result.user.balance,
+          },
         },
-      });
-
-      const updatedUser = await tx.user.update({
-        where: { id: user.id },
-        data: { proStatus: plan, proExpiry: expiry },
-      });
-
-      const txn = await tx.transaction.create({
-        data: {
-          userId: user.id,
-          type: "subscription",
-          method: method || null,
-          amount,
-          txId: String(txId).trim(),
-          status: "approved",
-          reason: `Subscription: ${plan} plan (30 days)`,
-          approvedBy: "system",
-          approvedAt: now,
-          idempotencyKey: idempotencyKey ? String(idempotencyKey).trim() : null,
-        },
-      });
-
-      return { sub, user: updatedUser, txn };
-    });
-
-    return json(
-      {
-        subscription: serializeSub(result.sub),
-        transaction: {
-          id: result.txn.id,
-          status: result.txn.status,
-          amount: result.txn.amount,
-        },
-        user: {
-          proStatus: result.user.proStatus,
-          proExpiry: result.user.proExpiry
-            ? result.user.proExpiry.toISOString()
-            : null,
-          balance: result.user.balance,
-        },
-      },
-      201
-    );
+        201
+      );
+    } catch (createErr: any) {
+      // Prisma P2002 = unique constraint violation on idempotencyKey
+      if (
+        createErr?.code === "P2002" &&
+        idempotencyKey &&
+        typeof idempotencyKey === "string"
+      ) {
+        const existing = await db.transaction.findFirst({
+          where: {
+            idempotencyKey: idempotencyKey.trim(),
+            userId: user.id,
+            type: "subscription",
+          },
+        });
+        if (existing) {
+          return json({
+            transaction: existing,
+            idempotent: true,
+            message: "Subscription already processed (race-safe idempotent response)",
+          });
+        }
+      }
+      throw createErr;
+    }
   } catch (e: any) {
     return errorResponse(e?.message || "Failed", 500);
   }

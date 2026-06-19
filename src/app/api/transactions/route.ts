@@ -167,23 +167,56 @@ export async function POST(req: Request) {
 
     // Create the transaction — backend decides final status (always "pending" for player-initiated)
     // Balance is NEVER modified here for deposits/withdraws — only on admin approval.
-    const tx = await db.transaction.create({
-      data: {
-        userId: user.id,
-        type,
-        method: method || null,
-        amount: amt,
-        txId: type === "deposit" ? String(txId).trim() : null,
-        withdrawNumber:
-          type === "withdraw" ? String(withdrawNumber).trim() : null,
-        status: "pending",
-        promoCode: promoCodeStored,
-        promoBonus,
-        idempotencyKey: idempotencyKey ? String(idempotencyKey).trim() : null,
-      },
-    });
+    //
+    // RACE-SAFE IDEMPOTENCY: The SELECT-then-INSERT pattern above has a TOCTOU race.
+    // If two simultaneous requests pass the SELECT, one INSERT will fail with
+    // Prisma error P2002 (unique constraint violation on idempotencyKey).
+    // We catch that specific error and return the existing transaction — this
+    // guarantees NO duplicate is ever created, even under concurrent load.
+    try {
+      const tx = await db.transaction.create({
+        data: {
+          userId: user.id,
+          type,
+          method: method || null,
+          amount: amt,
+          txId: type === "deposit" ? String(txId).trim() : null,
+          withdrawNumber:
+            type === "withdraw" ? String(withdrawNumber).trim() : null,
+          status: "pending",
+          promoCode: promoCodeStored,
+          promoBonus,
+          idempotencyKey: idempotencyKey ? String(idempotencyKey).trim() : null,
+        },
+      });
 
-    return json({ transaction: serializeTx(tx) }, 201);
+      return json({ transaction: serializeTx(tx) }, 201);
+    } catch (createErr: any) {
+      // Prisma P2002 = unique constraint violation
+      if (
+        createErr?.code === "P2002" &&
+        idempotencyKey &&
+        typeof idempotencyKey === "string"
+      ) {
+        // Race condition: another request created the transaction first.
+        // Fetch and return the winning transaction.
+        const existing = await db.transaction.findUnique({
+          where: { idempotencyKey: idempotencyKey.trim() },
+        });
+        if (existing) {
+          if (existing.userId !== user.id) {
+            return errorResponse("Idempotency key mismatch", 403);
+          }
+          return json({
+            transaction: serializeTx(existing),
+            idempotent: true,
+            message: "Transaction already exists (race-safe idempotent response)",
+          });
+        }
+      }
+      // Re-throw non-idempotency errors
+      throw createErr;
+    }
   } catch (e: any) {
     return errorResponse(e?.message || "Failed", 500);
   }
