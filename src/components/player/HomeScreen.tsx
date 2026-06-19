@@ -145,7 +145,7 @@ export default function HomeScreen() {
       {/* Top row: balance mini-card */}
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black tracking-tight" style={{ color: "#0B0D55" }}>
+          <h1 className="text-2xl font-black tracking-tight" style={{ color: "var(--theme-text)" }}>
             {t("home")}
           </h1>
           <p className="text-xs text-[var(--theme-subtext)]">
@@ -236,7 +236,7 @@ export default function HomeScreen() {
                 className={`relative shrink-0 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wide transition-all ${
                   isActive ? "text-white shadow-md" : "glass text-[var(--theme-subtext)]"
                 }`}
-                style={isActive ? { background: "#0B0D55" } : undefined}
+                style={isActive ? { background: "var(--theme-primary)" } : undefined}
               >
                 {label}
                 {isActive && (
@@ -292,7 +292,7 @@ export default function HomeScreen() {
                   </div>
                   <span
                     className="rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white"
-                    style={{ background: "#0B0D55" }}
+                    style={{ background: "var(--theme-primary)" }}
                   >
                     {tour.type}
                   </span>
@@ -390,7 +390,7 @@ export default function HomeScreen() {
                     type="button"
                     onClick={() => setJoining(tour)}
                     className="btn-glow flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white shadow-md"
-                    style={{ background: "#0B0D55" }}
+                    style={{ background: "var(--theme-primary)" }}
                   >
                     {t("join")}
                     <ArrowRightIcon size={14} />
@@ -420,7 +420,7 @@ export default function HomeScreen() {
       <Dialog open={!!joining} onOpenChange={(o) => !o && setJoining(null)}>
         <DialogContent className="glass-strong max-w-sm rounded-3xl">
           <DialogHeader>
-            <DialogTitle className="text-center text-xl font-black" style={{ color: "#0B0D55" }}>
+            <DialogTitle className="text-center text-xl font-black" style={{ color: "var(--theme-text)" }}>
               {t("joinConfirmTitle")}
             </DialogTitle>
             <DialogDescription className="text-center text-sm text-[var(--theme-subtext)]">
@@ -432,7 +432,7 @@ export default function HomeScreen() {
             <div className="text-xs uppercase tracking-wider text-[var(--theme-subtext)]">
               {t("entryFee")}
             </div>
-            <div className="text-3xl font-black" style={{ color: "#0B0D55" }}>
+            <div className="text-3xl font-black" style={{ color: "var(--theme-text)" }}>
               {fmtAmount(joining?.entryFee ?? 0, showUSD)}
             </div>
             <div className="mt-1 text-xs text-[var(--theme-subtext)]">
@@ -451,7 +451,7 @@ export default function HomeScreen() {
             </Button>
             <Button
               className="btn-glow flex-1 rounded-xl text-white"
-              style={{ background: "#0B0D55" }}
+              style={{ background: "var(--theme-primary)" }}
               onClick={handleJoin}
               disabled={joinLoading}
             >

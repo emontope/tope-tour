@@ -66,7 +66,7 @@ export default function AdminApp() {
   const quickJump = (tab: string) => setAdminTab(tab);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--theme-bg)] text-[var(--theme-text)]">
+    <div className="flex min-h-screen flex-col text-[var(--theme-text)]">
       {/* Top header (glass) */}
       <header
         className="glass-strong sticky top-0 z-40 flex items-center justify-between gap-3 px-4 py-3 md:px-6"

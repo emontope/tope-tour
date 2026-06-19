@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { useAppStore, useT } from "@/lib/store";
 import {
   GamepadIcon,
@@ -29,7 +28,6 @@ export default function BottomNav() {
   const playerTab = useAppStore((s) => s.playerTab);
   const setPlayerTab = useAppStore((s) => s.setPlayerTab);
 
-  // Determine which item is the elevated "center" (index 2)
   return (
     <nav
       aria-label="Primary"
@@ -48,11 +46,12 @@ export default function BottomNav() {
               onClick={() => setPlayerTab(item.id)}
               aria-label={t(item.label)}
               aria-current={active ? "page" : undefined}
-              className={`relative flex flex-1 flex-col items-center justify-center gap-1 py-1.5 transition-colors ${
-                isCenter ? "-translate-y-3" : ""
+              className={`tt-nav-item ${active ? "tt-nav-active" : ""} ${
+                isCenter ? "-translate-y-3 !flex-none" : ""
               }`}
+              style={isCenter ? { width: 56 } : undefined}
             >
-              {/* Elevated circular background for center */}
+              {/* Elevated circular background for center (leaderboard) */}
               {isCenter && (
                 <div
                   className="absolute -top-1 flex h-12 w-12 items-center justify-center rounded-full shadow-lg ring-4 ring-[var(--theme-bg)]"
@@ -60,9 +59,7 @@ export default function BottomNav() {
                     background: active
                       ? "var(--theme-primary)"
                       : "var(--theme-surface)",
-                    color: active
-                      ? "var(--theme-secondary)"
-                      : "var(--theme-subtext)",
+                    color: active ? "#FFFFFF" : "var(--theme-subtext)",
                     border: "2px solid var(--theme-primary)",
                   }}
                 >
@@ -72,35 +69,19 @@ export default function BottomNav() {
 
               {/* Normal icon for non-center items */}
               {!isCenter && (
-                <div
-                  className="flex h-7 w-7 items-center justify-center transition-colors"
-                  style={{
-                    color: active ? "#0B0D55" : "#B0B0B0",
-                  }}
-                >
+                <div className="tt-nav-icon flex h-7 w-7 items-center justify-center">
                   <Icon size={22} />
                 </div>
               )}
 
               {/* Label */}
-              <span
-                className={`text-[10px] font-semibold uppercase tracking-wide transition-colors ${
-                  isCenter ? "mt-5" : ""
-                }`}
-                style={{
-                  color: active ? "#0B0D55" : "#B0B0B0",
-                }}
-              >
+              <span className={`tt-nav-label ${isCenter ? "mt-5" : ""}`}>
                 {t(item.label)}
               </span>
 
-              {/* Active indicator (dot) */}
+              {/* Gradient underline for active non-center tabs */}
               {active && !isCenter && (
-                <motion.span
-                  layoutId="nav-active-dot"
-                  className="nav-active-indicator absolute -bottom-0 h-1 w-6 rounded-full"
-                  style={{ background: "#0B0D55" }}
-                />
+                <span className="tt-nav-underline" aria-hidden="true" />
               )}
             </button>
           );

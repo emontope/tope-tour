@@ -100,7 +100,7 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[var(--theme-bg)]">
+    <div className="relative min-h-screen overflow-hidden bg-transparent">
       {/* Decorative corner circles */}
       <div
         className="pointer-events-none absolute -top-24 -left-24 h-64 w-64 rounded-full opacity-40"
@@ -117,7 +117,7 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
           className="text-[32px] font-black leading-tight tracking-tight"
-          style={{ color: "#0B0D55" }}
+          style={{ color: "var(--theme-text)" }}
         >
           {t("signUp")}
         </motion.h1>
@@ -272,7 +272,7 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
             type="submit"
             disabled={loading || !valid}
             className="btn-glow mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold uppercase tracking-wider text-white shadow-lg disabled:opacity-60"
-            style={{ background: "#0B0D55" }}
+            style={{ background: "var(--theme-primary)" }}
           >
             {loading ? (
               <>

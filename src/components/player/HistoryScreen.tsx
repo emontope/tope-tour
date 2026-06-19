@@ -105,11 +105,11 @@ export default function HistoryScreen() {
       >
         <div
           className="flex h-9 w-9 items-center justify-center rounded-xl text-white"
-          style={{ background: "#0B0D55" }}
+          style={{ background: "var(--theme-primary)" }}
         >
           <ClipboardHistoryIcon size={18} />
         </div>
-        <h1 className="text-2xl font-black tracking-tight" style={{ color: "#0B0D55" }}>
+        <h1 className="text-2xl font-black tracking-tight" style={{ color: "var(--theme-text)" }}>
           {t("history")}
         </h1>
       </motion.div>
@@ -215,7 +215,7 @@ function MatchCard({
           <div className="mt-0.5 flex items-center gap-2 text-[11px] text-[var(--theme-subtext)]">
             <span
               className="rounded px-1.5 py-0.5 text-[9px] font-black uppercase text-white"
-              style={{ background: "#0B0D55" }}
+              style={{ background: "var(--theme-primary)" }}
             >
               {m.tournamentType}
             </span>

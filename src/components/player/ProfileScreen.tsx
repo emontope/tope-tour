@@ -226,7 +226,7 @@ export default function ProfileScreen() {
               {user?.proStatus === "pro" && (
                 <span
                   className="badge-glow rounded px-1.5 py-0.5 text-[9px] font-black text-white"
-                  style={{ background: "#7D0D0D", color: "#fff" }}
+                  style={{ background: "var(--theme-primary)", color: "#fff" }}
                 >
                   PRO
                 </span>
@@ -305,7 +305,7 @@ export default function ProfileScreen() {
           Icon={TicketIcon}
           label={t("redeemCode")}
           onClick={() => setRedeemOpen(true)}
-          accent="#0B0D55"
+          accent="var(--theme-primary)"
         />
         <MenuItem
           Icon={PaletteIcon}
@@ -329,7 +329,7 @@ export default function ProfileScreen() {
         <MenuItem
           Icon={darkMode ? MoonIcon : SunIcon}
           label={t("darkMode")}
-          accent="#0B0D55"
+          accent="var(--theme-primary)"
           rightElement={
             <Switch
               checked={darkMode}
@@ -342,7 +342,7 @@ export default function ProfileScreen() {
         <MenuItem
           Icon={GlobeIcon}
           label={t("language")}
-          accent="#0B0D55"
+          accent="var(--theme-primary)"
           rightElement={
             <div className="flex gap-1">
               <button
@@ -350,7 +350,7 @@ export default function ProfileScreen() {
                 onClick={() => handleSetLanguage("bn")}
                 className={`rounded-md px-2 py-1 text-xs font-bold ${
                   language === "bn"
-                    ? "bg-[#0B0D55] text-white"
+                    ? "bg-[var(--theme-primary)] text-white"
                     : "text-[var(--theme-subtext)]"
                 }`}
               >
@@ -361,7 +361,7 @@ export default function ProfileScreen() {
                 onClick={() => handleSetLanguage("en")}
                 className={`rounded-md px-2 py-1 text-xs font-bold ${
                   language === "en"
-                    ? "bg-[#0B0D55] text-white"
+                    ? "bg-[var(--theme-primary)] text-white"
                     : "text-[var(--theme-subtext)]"
                 }`}
               >
@@ -432,7 +432,7 @@ export default function ProfileScreen() {
       <Dialog open={logoutOpen} onOpenChange={setLogoutOpen}>
         <DialogContent className="glass-strong max-w-sm rounded-3xl">
           <DialogHeader>
-            <DialogTitle className="text-center text-lg font-black" style={{ color: "#0B0D55" }}>
+            <DialogTitle className="text-center text-lg font-black" style={{ color: "var(--theme-text)" }}>
               {t("signOut")}
             </DialogTitle>
             <DialogDescription className="text-center text-sm">
@@ -478,7 +478,7 @@ function StatBox({
       </div>
       <div
         className="mt-0.5 truncate text-sm font-black"
-        style={{ color: accent || "#0B0D55" }}
+        style={{ color: accent || "var(--theme-primary)" }}
       >
         {value}
       </div>
@@ -597,7 +597,7 @@ function UpgradeCard({
         type="button"
         onClick={onUpgrade}
         className="btn-glow mt-3 w-full rounded-xl py-2 text-xs font-bold uppercase text-white"
-        style={{ background: isMax ? "#FF6FB5" : "#0B0D55" }}
+        style={{ background: isMax ? "#FF6FB5" : "var(--theme-primary)" }}
       >
         {t("upgrade")}
       </button>
@@ -619,7 +619,7 @@ function RedeemDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="glass-strong max-w-sm rounded-3xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center justify-center gap-2 text-center text-lg font-black" style={{ color: "#0B0D55" }}>
+          <DialogTitle className="flex items-center justify-center gap-2 text-center text-lg font-black" style={{ color: "var(--theme-text)" }}>
             <TicketIcon size={18} />
             {t("redeemCode")}
           </DialogTitle>
@@ -664,7 +664,7 @@ function RedeemForm({
       <DialogFooter>
         <Button
           className="btn-glow w-full rounded-xl text-white"
-          style={{ background: "#0B0D55" }}
+          style={{ background: "var(--theme-primary)" }}
           onClick={handleApply}
           disabled={!code.trim() || loading}
         >
@@ -701,7 +701,7 @@ function ThemesDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="glass-strong max-h-[90vh] overflow-y-auto rounded-3xl tt-scroll">
         <DialogHeader>
-          <DialogTitle className="flex items-center justify-center gap-2 text-center text-lg font-black" style={{ color: "#0B0D55" }}>
+          <DialogTitle className="flex items-center justify-center gap-2 text-center text-lg font-black" style={{ color: "var(--theme-text)" }}>
             <PaletteIcon size={18} />
             {t("themes")}
           </DialogTitle>
@@ -723,7 +723,7 @@ function ThemesDialog({
                 disabled={!unlocked}
                 className={`relative overflow-hidden rounded-2xl border-2 p-3 text-left transition-all ${
                   isSelected
-                    ? "border-[#0B0D55]"
+                    ? "border-[var(--theme-primary)]"
                     : "border-transparent"
                 } ${unlocked ? "hover-lift" : "opacity-60"}`}
                 style={{
@@ -761,7 +761,7 @@ function ThemesDialog({
 
                 {/* Status indicator */}
                 {isSelected && (
-                  <div className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#0B0D55] text-white">
+                  <div className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--theme-primary)] text-white">
                     <CheckIcon size={11} />
                   </div>
                 )}
@@ -800,7 +800,7 @@ function MailDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="glass-strong max-h-[90vh] overflow-y-auto rounded-3xl tt-scroll">
         <DialogHeader>
-          <DialogTitle className="flex items-center justify-center gap-2 text-center text-lg font-black" style={{ color: "#0B0D55" }}>
+          <DialogTitle className="flex items-center justify-center gap-2 text-center text-lg font-black" style={{ color: "var(--theme-text)" }}>
             <MailIcon size={18} />
             {t("mail")}
           </DialogTitle>
@@ -862,7 +862,7 @@ function MailList() {
           <div
             key={m.id}
             className="glass rounded-2xl border-l-4 p-3"
-            style={{ borderLeftColor: m.read ? "#B0B0B0" : "#0B0D55" }}
+            style={{ borderLeftColor: m.read ? "var(--theme-subtext)" : "var(--theme-primary)" }}
           >
             <button
               type="button"
@@ -879,7 +879,7 @@ function MailList() {
                   {m.title}
                 </span>
                 {!m.read && (
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-[#0B0D55]" />
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--theme-primary)]" />
                 )}
               </div>
               <div className="mt-0.5 text-[10px] text-[var(--theme-subtext)]">
@@ -920,7 +920,7 @@ function UpgradeDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="glass-strong max-h-[90vh] overflow-y-auto rounded-3xl tt-scroll">
         <DialogHeader>
-          <DialogTitle className="flex items-center justify-center gap-2 text-center text-lg font-black" style={{ color: "#0B0D55" }}>
+          <DialogTitle className="flex items-center justify-center gap-2 text-center text-lg font-black" style={{ color: "var(--theme-text)" }}>
             <CrownIcon size={18} />
             {plan === "max" ? t("upgradeToMax") : t("upgradeToPro")}
           </DialogTitle>
@@ -999,7 +999,7 @@ function UpgradeForm({
             className="h-1.5 rounded-full transition-all"
             style={{
               width: s <= step ? 32 : 16,
-              background: s <= step ? "#0B0D55" : "rgba(0,0,0,0.15)",
+              background: s <= step ? "var(--theme-primary)" : "rgba(128,128,128,0.2)",
             }}
           />
         ))}
@@ -1086,7 +1086,7 @@ function UpgradeForm({
           </Button>
           <Button
             className="btn-glow flex-1 rounded-xl text-white"
-            style={{ background: "#0B0D55" }}
+            style={{ background: "var(--theme-primary)" }}
             onClick={() => setStep((s) => s + 1)}
           >
             {t("next")}

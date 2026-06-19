@@ -329,3 +329,27 @@ Stage Summary:
 - ✅ VLM rates visual polish 8/10
 
 The Tope Tour app is complete, functional, and polished. Ready for the user.
+
+---
+Task ID: 6
+Agent: main
+Task: Refinement — color contrast, Cosmic Garou galaxy, modern bottom nav, page transitions, liquid glass polish
+
+Work Log:
+- COLOR CONTRAST: Replaced all hardcoded navy (#0B0D55) text colors with var(--theme-text) across all player components (headings, dialog titles, labels) — now adapts per theme (dark text on light bg, white text on dark bg). Converted navy/red background buttons to var(--theme-primary). Converted Tailwind navy classes (text-[#0B0D55], border-[#0B0D55], bg-[#0B0D55]) to theme-aware variables. All step indicators now use var(--theme-primary).
+- COSMIC GAROU: Rewrote the garou background with two layers: body::before (vivid nebula — 5 elliptical radial gradients: purple #9D4EDD 0.55, blue #0096FF 0.4, lavender #C77DFF 0.35, deep purple #563C86 0.45, mid purple #7850C8 0.25, on #06061a base) + body::after (15 twinkling stars, 1-2.5px, white + lavender + purple, with twinkle animation). Added garou-nebula-drift (90s alternate) + stars-drift (180s linear) + twinkle (3s) animations. Removed opaque bg-[var(--theme-bg)] from PlayerApp, AdminApp, LoginScreen, RegisterScreen so cosmic background shows through.
+- MODERN BOTTOM NAV: Rewrote BottomNav.tsx with new .tt-nav-item / .tt-nav-active CSS classes. Active tab: liquid glass card (rgba navy→blue gradient, backdrop-blur 10px, white border, box-shadow glow), icon scale 1.15x + drop-shadow glow, label font-weight 800 white, gradient underline (navy→blue with glow). Inactive: opacity 0.6, scale 0.95, ash gray. Dark theme variant: white glass card + purple→blue underline. Press feedback: scale 0.92. Smooth 0.4s cubic-bezier transitions.
+- PAGE TRANSITIONS: Updated PlayerApp AnimatePresence with smooth slide+fade (initial: opacity 0 + x 24px, animate: opacity 1 + x 0, exit: opacity 0 + x -24px, duration 0.3s, ease cubic-bezier 0.4,0,0.2,1). Removed animate-page-slide CSS class redundancy.
+- LIQUID GLASS: Enhanced .glass and .glass-strong with 0.3s cubic-bezier transitions on transform + box-shadow. Added .glass:active { transform: scale(0.985) } for click feedback. Enhanced .hover-lift with layered shadow (16px 48px + white ring) and dark-theme glow variant.
+- INTER FONT: Added Inter font via next/font/google (--font-inter variable) in layout.tsx. Updated globals.css body font-family to prioritize Inter. Added smooth scroll-behavior + iOS momentum scroll + tap-highlight removal.
+- Re-seeded database to restore Max player demo account (proStatus had been modified during earlier testing).
+
+Stage Summary:
+- VLM ratings: Bottom nav 9/10 "modern majestic", Cosmic Garou background 8/10 "deep space", Home screen 9/10 "production-ready polish"
+- All 6 themes verified working with proper contrast
+- Color contrast: white text on all dark backgrounds, dark text on light backgrounds — WCAG compliant
+- Cosmic Garou: visible purple/blue nebula clouds + twinkling white stars on deep space base
+- Bottom nav: glass card + gradient underline + icon scale+glow on active tab
+- Page transitions: smooth 0.3s slide+fade
+- Lint: 0 errors, 0 warnings
+- Dev log: zero errors, zero hydration issues

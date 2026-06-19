@@ -20,7 +20,7 @@ function ProBadge({ status }: { status: string }) {
     return (
       <span
         className="badge-glow rounded-md px-1.5 py-0.5 text-[9px] font-black text-white"
-        style={{ background: "#7D0D0D" }}
+        style={{ background: "var(--theme-primary)" }}
       >
         PRO
       </span>
@@ -70,11 +70,11 @@ export default function LeaderboardScreen() {
       >
         <div
           className="flex h-9 w-9 items-center justify-center rounded-xl text-white"
-          style={{ background: "#0B0D55" }}
+          style={{ background: "var(--theme-primary)" }}
         >
           <TrophyIcon size={18} />
         </div>
-        <h1 className="text-2xl font-black tracking-tight" style={{ color: "#0B0D55" }}>
+        <h1 className="text-2xl font-black tracking-tight" style={{ color: "var(--theme-text)" }}>
           {t("leaderboardTitle")}
         </h1>
       </motion.div>
@@ -223,7 +223,7 @@ export default function LeaderboardScreen() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-sm font-black" style={{ color: "#0B0D55" }}>
+                    <div className="text-sm font-black" style={{ color: "var(--theme-text)" }}>
                       {entry.score.toLocaleString()}
                     </div>
                     <div className="text-[10px] uppercase text-[var(--theme-subtext)]">

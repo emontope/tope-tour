@@ -109,7 +109,7 @@ export default function WalletScreen() {
     <div className="px-4 pb-28 pt-4">
       <h1
         className="mb-4 text-2xl font-black tracking-tight"
-        style={{ color: "#0B0D55" }}
+        style={{ color: "var(--theme-text)" }}
       >
         {t("wallet")}
       </h1>
@@ -166,7 +166,7 @@ export default function WalletScreen() {
           type="button"
           onClick={() => setDepositOpen(true)}
           className="glass hover-lift btn-glow flex items-center justify-center gap-2 rounded-2xl py-3 text-sm font-bold uppercase tracking-wider"
-          style={{ background: "#0B0D55", color: "white" }}
+          style={{ background: "var(--theme-primary)", color: "white" }}
         >
           <PlusIcon size={16} />
           {t("deposit")}
@@ -174,7 +174,8 @@ export default function WalletScreen() {
         <button
           type="button"
           onClick={() => setWithdrawOpen(true)}
-          className="glass hover-lift btn-glow flex items-center justify-center gap-2 rounded-2xl border-2 border-[#0B0D55] py-3 text-sm font-bold uppercase tracking-wider text-[#0B0D55]"
+          className="glass hover-lift btn-glow flex items-center justify-center gap-2 rounded-2xl border-2 py-3 text-sm font-bold uppercase tracking-wider"
+          style={{ borderColor: "var(--theme-primary)", color: "var(--theme-primary)" }}
         >
           <ArrowRightIcon size={16} />
           {t("withdraw")}
@@ -363,7 +364,7 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="glass-strong max-h-[90vh] overflow-y-auto rounded-3xl tt-scroll">
         <DialogHeader>
-          <DialogTitle className="text-center text-lg font-black" style={{ color: "#0B0D55" }}>
+          <DialogTitle className="text-center text-lg font-black" style={{ color: "var(--theme-text)" }}>
             {t("deposit")}
           </DialogTitle>
           <DialogDescription className="text-center text-xs text-[var(--theme-subtext)]">
@@ -380,7 +381,7 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
                 s <= step ? "w-8" : "w-4"
               }`}
               style={{
-                background: s <= step ? "#0B0D55" : "rgba(0,0,0,0.15)",
+                background: s <= step ? "var(--theme-primary)" : "rgba(128,128,128,0.2)",
               }}
             />
           ))}
@@ -404,7 +405,7 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
                     }}
                     className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-4 transition-all ${
                       method === m
-                        ? "border-[#0B0D55] bg-[#0B0D55]/5"
+                        ? "border-[var(--theme-primary)]"
                         : "border-transparent glass"
                     }`}
                   >
@@ -540,7 +541,7 @@ function DepositDialog({ open, onOpenChange, onComplete }: DepositDialogProps) {
             )}
             <Button
               className="btn-glow flex-1 rounded-xl text-white"
-              style={{ background: "#0B0D55" }}
+              style={{ background: "var(--theme-primary)" }}
               onClick={next}
               disabled={step === 1 && !method}
             >
@@ -643,7 +644,7 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="glass-strong max-h-[90vh] overflow-y-auto rounded-3xl tt-scroll">
         <DialogHeader>
-          <DialogTitle className="text-center text-lg font-black" style={{ color: "#0B0D55" }}>
+          <DialogTitle className="text-center text-lg font-black" style={{ color: "var(--theme-text)" }}>
             {t("withdraw")}
           </DialogTitle>
           <DialogDescription className="text-center text-xs text-[var(--theme-subtext)]">
@@ -660,7 +661,7 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
                 s <= step ? "w-8" : "w-4"
               }`}
               style={{
-                background: s <= step ? "#0B0D55" : "rgba(0,0,0,0.15)",
+                background: s <= step ? "var(--theme-primary)" : "rgba(128,128,128,0.2)",
               }}
             />
           ))}
@@ -683,7 +684,7 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
                     }}
                     className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-4 transition-all ${
                       method === m
-                        ? "border-[#0B0D55] bg-[#0B0D55]/5"
+                        ? "border-[var(--theme-primary)]"
                         : "border-transparent glass"
                     }`}
                   >
@@ -796,7 +797,7 @@ function WithdrawDialog({ open, onOpenChange, onComplete }: WithdrawDialogProps)
             )}
             <Button
               className="btn-glow flex-1 rounded-xl text-white"
-              style={{ background: "#0B0D55" }}
+              style={{ background: "var(--theme-primary)" }}
               onClick={next}
               disabled={step === 1 && !method}
             >

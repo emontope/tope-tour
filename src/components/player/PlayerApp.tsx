@@ -38,7 +38,7 @@ export default function PlayerApp() {
   }, []);
 
   return (
-    <div className="relative mx-auto min-h-screen w-full max-w-md bg-[var(--theme-bg)]">
+    <div className="relative mx-auto min-h-screen w-full max-w-md">
       {/* Announcement ticker */}
       <AnimatePresence>
         {announcement && showAnnouncement && (
@@ -50,7 +50,7 @@ export default function PlayerApp() {
           >
             <div
               className="flex items-center gap-2 px-3 py-2 text-white"
-              style={{ background: "#0B0D55" }}
+              style={{ background: "var(--theme-primary)" }}
             >
               <MegaphoneIcon size={14} className="shrink-0" />
               <div className="flex-1 overflow-hidden">
@@ -80,16 +80,15 @@ export default function PlayerApp() {
         )}
       </AnimatePresence>
 
-      {/* Tab content with page-slide animation */}
+      {/* Tab content with smooth slide+fade page transition */}
       <main className="min-h-[calc(100vh-64px)]">
         <AnimatePresence mode="wait">
           <motion.div
             key={playerTab}
-            initial={{ opacity: 0, x: 20 }}
+            initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.25 }}
-            className="animate-page-slide"
+            exit={{ opacity: 0, x: -24 }}
+            transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
           >
             {renderTab(playerTab, t)}
           </motion.div>

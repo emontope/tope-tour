@@ -267,10 +267,16 @@
     background: var(--theme-bg);
     color: var(--theme-text);
     min-height: 100%;
+    scroll-behavior: smooth;
   }
   body {
     @apply antialiased;
-    font-family: var(--font-geist-sans), system-ui, sans-serif;
+    font-family: var(--font-inter), var(--font-geist-sans), system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Smooth momentum scroll on iOS */
+  body, .tt-scroll {
+    -webkit-overflow-scrolling: touch;
   }
 }
 
@@ -282,6 +288,11 @@
   border: 1px solid rgba(255, 255, 255, 0.8);
   border-radius: 20px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.glass:active {
+  transform: scale(0.985);
 }
 .dark .glass,
 [data-theme="neon"] .glass,
@@ -307,6 +318,8 @@
   border: 1px solid rgba(255, 255, 255, 0.9);
   border-radius: 20px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .dark .glass-strong,
 [data-theme="neon"] .glass-strong,
@@ -358,13 +371,22 @@
   opacity: 0;
 }
 
-/* Hover lift */
+/* Hover lift + glow */
 .hover-lift {
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .hover-lift:hover {
   transform: translateY(-4px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.22),
+              0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+.dark .hover-lift:hover,
+[data-theme="neon"] .hover-lift:hover,
+[data-theme="spiderman"] .hover-lift:hover,
+[data-theme="garou"] .hover-lift:hover {
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5),
+              0 0 24px rgba(255, 255, 255, 0.08);
 }
 
 /* Button scale + glow */
@@ -435,32 +457,61 @@
   z-index: -1;
 }
 
-/* Cosmic garou starry background */
+/* Cosmic garou — real animated galaxy background (nebula + twinkling stars) */
 [data-theme="garou"] body::before {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
+  /* Deep space base + vivid nebula clouds */
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 40%, rgba(157, 78, 221, 0.55) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 80% 75%, rgba(0, 150, 255, 0.4) 0%, transparent 60%),
+    radial-gradient(ellipse 45% 35% at 65% 15%, rgba(199, 125, 255, 0.35) 0%, transparent 55%),
+    radial-gradient(ellipse 55% 45% at 25% 90%, rgba(86, 60, 134, 0.45) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 50% 60%, rgba(120, 80, 200, 0.25) 0%, transparent 55%),
+    #06061a;
+  z-index: -2;
+  animation: garou-nebula-drift 90s ease-in-out infinite alternate;
+}
+/* Twinkling stars layer (separate ::after for independent animation) */
+[data-theme="garou"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
   background-image:
-    radial-gradient(2px 2px at 20px 30px, white, transparent),
-    radial-gradient(1px 1px at 60px 80px, white, transparent),
-    radial-gradient(1.5px 1.5px at 120px 50px, white, transparent),
-    radial-gradient(1px 1px at 180px 120px, white, transparent),
-    radial-gradient(2px 2px at 240px 200px, white, transparent),
-    radial-gradient(1px 1px at 300px 90px, white, transparent),
-    radial-gradient(1.5px 1.5px at 360px 240px, white, transparent),
-    radial-gradient(1px 1px at 420px 60px, white, transparent),
-    radial-gradient(2px 2px at 480px 180px, white, transparent),
-    radial-gradient(1px 1px at 540px 300px, white, transparent);
+    radial-gradient(2px 2px at 20px 30px, #FFFFFF, transparent),
+    radial-gradient(1.5px 1.5px at 60px 80px, #FFFFFF, transparent),
+    radial-gradient(2.5px 2.5px at 120px 50px, #FFFFFF, transparent),
+    radial-gradient(1.5px 1.5px at 180px 120px, #E0C8FF, transparent),
+    radial-gradient(2px 2px at 240px 200px, #FFFFFF, transparent),
+    radial-gradient(1px 1px at 300px 90px, #B8A8FF, transparent),
+    radial-gradient(2.5px 2.5px at 360px 240px, #FFFFFF, transparent),
+    radial-gradient(1.5px 1.5px at 420px 60px, #FFFFFF, transparent),
+    radial-gradient(2px 2px at 480px 180px, #C77DFF, transparent),
+    radial-gradient(1px 1px at 540px 300px, #FFFFFF, transparent),
+    radial-gradient(1.5px 1.5px at 90px 350px, #FFFFFF, transparent),
+    radial-gradient(2px 2px at 500px 360px, #FFFFFF, transparent),
+    radial-gradient(1px 1px at 150px 260px, #FFFFFF, transparent),
+    radial-gradient(1.5px 1.5px at 380px 320px, #E0C8FF, transparent),
+    radial-gradient(2px 2px at 580px 150px, #FFFFFF, transparent);
   background-size: 600px 400px;
   background-repeat: repeat;
-  animation: stars-drift 120s linear infinite;
   z-index: -1;
-  opacity: 0.6;
+  animation: stars-drift 180s linear infinite, twinkle 3s ease-in-out infinite;
+}
+@keyframes garou-nebula-drift {
+  0% { background-position: 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0 0; transform: scale(1); }
+  100% { background-position: 4% 3%, -3% 2%, 2% -2%, -2% -3%, 1% 1%, 0 0; transform: scale(1.05); }
 }
 @keyframes stars-drift {
   0% { background-position: 0 0; }
   100% { background-position: 600px 400px; }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
 }
 
 /* Spider-Man swing across screen */
@@ -579,6 +630,88 @@
 }
 .nav-active-indicator {
   animation: nav-pop 0.3s ease-out forwards;
+}
+
+/* ====== MODERN MAJESTIC BOTTOM NAV ====== */
+.tt-nav-item {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 6px;
+  border-radius: 14px;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  opacity: 0.6;
+  transform: scale(0.95);
+  color: #B0B0B0;
+}
+.tt-nav-item .tt-nav-icon {
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+              filter 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.tt-nav-item .tt-nav-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: font-weight 0.3s ease, color 0.3s ease;
+  white-space: nowrap;
+}
+/* Active state: liquid glass card behind tab */
+.tt-nav-item.tt-nav-active {
+  opacity: 1;
+  transform: scale(1);
+  background: linear-gradient(135deg, rgba(11, 13, 85, 0.7), rgba(0, 81, 142, 0.5));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: 0 8px 24px rgba(0, 81, 142, 0.25),
+              0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+  color: #FFFFFF;
+}
+.tt-nav-item.tt-nav-active .tt-nav-icon {
+  transform: scale(1.15);
+  filter: drop-shadow(0 0 8px rgba(0, 81, 142, 0.6))
+          drop-shadow(0 0 4px rgba(255, 255, 255, 0.4));
+}
+.tt-nav-item.tt-nav-active .tt-nav-label {
+  font-weight: 800;
+  color: #FFFFFF;
+}
+/* Gradient underline indicator below active non-center tabs */
+.tt-nav-underline {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 3px;
+  width: 24px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #0B0D55 0%, #00518E 100%);
+  box-shadow: 0 0 8px rgba(0, 81, 142, 0.6);
+}
+/* For dark themes, lighten the gradient */
+.dark .tt-nav-item.tt-nav-active,
+[data-theme="neon"] .tt-nav-item.tt-nav-active,
+[data-theme="spiderman"] .tt-nav-item.tt-nav-active,
+[data-theme="garou"] .tt-nav-item.tt-nav-active {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.08));
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.dark .tt-nav-underline,
+[data-theme="neon"] .tt-nav-underline,
+[data-theme="spiderman"] .tt-nav-underline,
+[data-theme="garou"] .tt-nav-underline {
+  background: linear-gradient(90deg, #C77DFF 0%, #0096FF 100%);
+  box-shadow: 0 0 10px rgba(199, 125, 255, 0.7);
+}
+/* Press feedback */
+.tt-nav-item:active {
+  transform: scale(0.92);
 }
 
 /* Premium card gradient */
