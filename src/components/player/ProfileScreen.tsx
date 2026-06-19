@@ -503,13 +503,14 @@ function MenuItem({
   accent?: string;
   isDanger?: boolean;
 }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={!onClick && !rightElement}
-      className="glass hover-lift flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition-all"
-    >
+  // When rightElement contains interactive elements (Switch, buttons),
+  // render a <div> to avoid invalid nested <button> HTML.
+  const isInteractive = !!rightElement;
+  const className =
+    "glass hover-lift flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition-all";
+
+  const inner = (
+    <>
       <div
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white"
         style={{
@@ -537,6 +538,20 @@ function MenuItem({
           className="text-[var(--theme-subtext)]"
         />
       )}
+    </>
+  );
+
+  if (isInteractive) {
+    return <div className={className}>{inner}</div>;
+  }
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={!onClick}
+      className={className}
+    >
+      {inner}
     </button>
   );
 }
