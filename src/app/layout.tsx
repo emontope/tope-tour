@@ -36,7 +36,8 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Tope Tour" }],
   icons: {
-    icon: "/logo.svg",
+    icon: "/logo.png",
+    apple: "/logo.png",
   },
   openGraph: {
     title: "Tope Tour — Free Fire Tournament Platform",

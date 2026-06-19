@@ -16,7 +16,6 @@ import {
   TicketIcon,
   TagIcon,
   MegaphoneIcon,
-  CrownIcon,
   ActivityIcon,
 } from "@/components/icons";
 import AdminSidebar from "./AdminSidebar";
@@ -71,11 +70,8 @@ export default function AdminApp() {
       {/* Top header */}
       <header className="sticky top-0 z-40 flex items-center justify-between gap-3 px-4 py-3 md:px-6 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
         <div className="flex items-center gap-3">
-          <div
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white"
-            aria-hidden
-          >
-            <CrownIcon size={18} />
+          <div className="h-9 w-9 overflow-hidden rounded-lg" aria-hidden>
+            <img src="/logo.png" alt="Tope Tour" className="h-full w-full object-cover" />
           </div>
           <div className="leading-tight">
             <h1 className="text-sm font-bold tracking-wider md:text-base text-gray-900 dark:text-gray-100">
@@ -187,5 +183,4 @@ void MailIcon;
 void TicketIcon;
 void TagIcon;
 void MegaphoneIcon;
-void CrownIcon;
 void ActivityIcon;

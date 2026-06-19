@@ -62,39 +62,12 @@ export default function SplashScreen({ onDone }: SplashScreenProps) {
             transition={{ duration: 0.5, ease: "easeOut" }}
             className="relative z-10 mb-6"
           >
-            <div className="animate-logo-spin flex h-24 w-24 items-center justify-center rounded-3xl bg-white/10 backdrop-blur-xl ring-2 ring-white/30 shadow-2xl">
-              <svg
-                width="56"
-                height="56"
-                viewBox="0 0 64 64"
-                fill="none"
-                aria-hidden="true"
-              >
-                <defs>
-                  <linearGradient id="splashLogoGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#DC2626" />
-                    <stop offset="100%" stopColor="#7D0D0D" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M32 6 L48 16 L48 36 L32 46 L16 36 L16 16 Z"
-                  fill="url(#splashLogoGrad)"
-                  stroke="#FFFFFF"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                />
-                <text
-                  x="32"
-                  y="34"
-                  textAnchor="middle"
-                  fontSize="18"
-                  fontWeight="900"
-                  fill="#FFFFFF"
-                  fontFamily="system-ui, sans-serif"
-                >
-                  TT
-                </text>
-              </svg>
+            <div className="animate-logo-spin flex h-28 w-28 items-center justify-center rounded-3xl overflow-hidden shadow-2xl ring-2 ring-white/20">
+              <img
+                src="/logo.png"
+                alt="Tope Tour"
+                className="h-full w-full object-cover"
+              />
             </div>
           </motion.div>
 

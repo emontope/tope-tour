@@ -7,49 +7,26 @@ import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import {
-  AtSignIcon,
-  LockIcon,
-  PersonIcon,
   MailIcon,
+  LockIcon,
   RefreshIcon,
   GiftIcon,
 } from "@/components/icons";
+import type { SafeUser } from "@/lib/types";
 
 interface RegisterScreenProps {
   onSwitchToLogin: () => void;
 }
 
-// Lightweight phone icon (we don't have one in icons.tsx)
-function PhoneIcon({ size = 18, ...props }: any) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z" />
-    </svg>
-  );
-}
-
 export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps) {
   const t = useT();
   const { toast } = useToast();
+  const setUser = useAppStore((s) => s.setUser);
   const setSplashDone = useAppStore((s) => s.setSplashDone);
 
-  const [fullName, setFullName] = useState("");
-  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
   const [referralCode, setReferralCode] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -64,49 +41,34 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
     }
   }, []);
 
-  const valid =
-    fullName.trim().length >= 2 &&
-    username.trim().length >= 3 &&
-    /\S+@\S+\.\S+/.test(email) &&
-    password.length >= 6 &&
-    password === confirmPassword;
+  const valid = /\S+@\S+\.\S+/.test(email) && password.length >= 6;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
-    if (password !== confirmPassword) {
-      toast({
-        title: t("error"),
-        description: t("passwordMismatch"),
-        variant: "destructive",
-      });
-      return;
-    }
     if (!valid) {
       toast({
         title: t("error"),
-        description: "Please fill all required fields correctly",
+        description: "Enter a valid email and password (min 6 characters)",
         variant: "destructive",
       });
       return;
     }
     setLoading(true);
     try {
-      await api.post("/api/auth/register", {
-        fullName: fullName.trim(),
-        username: username.trim().toLowerCase(),
+      // Registration auto-logs in the user (returns token)
+      const res = await api.post("/api/auth/register", {
         email: email.trim().toLowerCase(),
         password,
-        phone: phone.trim() || undefined,
         referralCode: referralCode.trim() || undefined,
       });
-      toast({ title: t("success"), description: t("registered") });
+      // Auto-login: set user + token, go straight to app
+      setUser(res.user as SafeUser, res.token as string);
+      toast({ title: t("success"), description: `Welcome, ${res.user?.name}!` });
       setSplashDone(true);
-      onSwitchToLogin();
     } catch (err: any) {
       let msg = err?.message || "Registration failed";
-      if (msg.includes("Username")) msg = t("usernameExists");
-      else if (msg.includes("Email")) msg = t("emailExists");
+      if (msg.includes("Email")) msg = t("emailExists");
       toast({ title: t("error"), description: msg, variant: "destructive" });
     } finally {
       setLoading(false);
@@ -126,11 +88,26 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
       />
 
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-md flex-col px-6 pb-10 pt-12">
+        {/* Logo */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.4 }}
+          className="mx-auto mb-6 flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl shadow-lg"
+        >
+          <img
+            src="/logo.png"
+            alt="Tope Tour"
+            className="h-full w-full object-cover"
+          />
+        </motion.div>
+
+        {/* Title */}
         <motion.h1
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
-          className="text-[32px] font-black leading-tight tracking-tight"
+          className="text-center text-[32px] font-black leading-tight tracking-tight"
           style={{ color: "var(--neutral-text)" }}
         >
           {t("signUp")}
@@ -139,7 +116,7 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.2 }}
-          className="mt-1 text-sm text-[var(--neutral-text-secondary)]"
+          className="mt-1 text-center text-sm text-[var(--neutral-text-secondary)]"
         >
           {t("createAccount")}
         </motion.p>
@@ -149,48 +126,10 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
           initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="glass-neutral animate-card-slide-up mt-6 rounded-3xl p-6"
+          className="glass-neutral animate-card-slide-up mt-6 rounded-2xl p-6"
         >
-          {/* Full name */}
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
-            {t("fullName")} *
-          </label>
-          <div className="relative">
-            <PersonIcon
-              size={18}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--neutral-text-secondary)]"
-            />
-            <Input
-              type="text"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="John Doe"
-              required
-              className="h-12 rounded-xl border-[#D9D9D9] bg-white/60 pl-10 text-base"
-            />
-          </div>
-
-          {/* Username */}
-          <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
-            {t("username")} *
-          </label>
-          <div className="relative">
-            <AtSignIcon
-              size={18}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--neutral-text-secondary)]"
-            />
-            <Input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="johndoe"
-              required
-              className="h-12 rounded-xl border-[#D9D9D9] bg-white/60 pl-10 text-base"
-            />
-          </div>
-
           {/* Email */}
-          <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
             {t("email")} *
           </label>
           <div className="relative">
@@ -202,33 +141,15 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="john@example.com"
+              placeholder="you@example.com"
               required
-              className="h-12 rounded-xl border-[#D9D9D9] bg-white/60 pl-10 text-base"
-            />
-          </div>
-
-          {/* Phone */}
-          <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
-            {t("phone")}
-          </label>
-          <div className="relative">
-            <PhoneIcon
-              size={18}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--neutral-text-secondary)]"
-            />
-            <Input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+8801XXXXXXXXX"
-              className="h-12 rounded-xl border-[#D9D9D9] bg-white/60 pl-10 text-base"
+              className="h-12 rounded-xl bg-white pl-10 text-base"
             />
           </div>
 
           {/* Referral code (optional) */}
           <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
-            {t("referralCode")}
+            {t("referralCode")} (optional)
           </label>
           <div className="relative">
             <GiftIcon
@@ -239,8 +160,8 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
               type="text"
               value={referralCode}
               onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-              placeholder={`${t("referralCode")} (${"optional"})`}
-              className="h-12 rounded-xl border-[#D9D9D9] bg-white/60 pl-10 text-base font-mono uppercase"
+              placeholder="REF-XXXXXX"
+              className="h-12 rounded-xl bg-white pl-10 text-base font-mono uppercase"
               maxLength={12}
             />
           </div>
@@ -260,45 +181,17 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Min 6 characters"
               required
-              className="h-12 rounded-xl border-[#D9D9D9] bg-white/60 pl-10 pr-12 text-base"
+              className="h-12 rounded-xl bg-white pl-10 pr-12 text-base"
             />
             <button
               type="button"
               onClick={() => setShowPwd((s) => !s)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#00518E]"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#2563EB]"
               tabIndex={-1}
             >
               {showPwd ? "HIDE" : "SHOW"}
             </button>
           </div>
-
-          {/* Confirm password */}
-          <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
-            {t("confirmPassword")} *
-          </label>
-          <div className="relative">
-            <LockIcon
-              size={18}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--neutral-text-secondary)]"
-            />
-            <Input
-              type={showPwd ? "text" : "password"}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Re-type password"
-              required
-              className={`h-12 rounded-xl bg-white/60 pl-10 text-base ${
-                confirmPassword && confirmPassword !== password
-                  ? "border-red-400"
-                  : "border-[#D9D9D9]"
-              }`}
-            />
-          </div>
-          {confirmPassword && confirmPassword !== password && (
-            <p className="mt-1.5 text-xs font-medium text-red-500">
-              {t("passwordMismatch")}
-            </p>
-          )}
 
           {/* Submit */}
           <button
@@ -323,7 +216,7 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
             <button
               type="button"
               onClick={onSwitchToLogin}
-              className="font-bold text-[#00518E] hover:underline"
+              className="font-bold text-[#2563EB] hover:underline"
             >
               {t("login")}
             </button>

@@ -21,40 +21,49 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const { name, username, email, password, phone, referralCode } = body || {};
+    const { email, password, phone, referralCode } = body || {};
 
-    if (!name || !username || !email || !password) {
-      return errorResponse("Missing required fields", 400);
+    // Only email + password are required. Name and username are auto-generated from email.
+    if (!email || !password) {
+      return errorResponse("Email and password are required", 400);
     }
     if (String(password).length < 6) {
       return errorResponse("Password must be at least 6 characters", 400);
     }
 
     const emailLc = String(email).trim().toLowerCase();
-    const usernameLc = String(username).trim().toLowerCase();
-
-    // Validate format
-    if (!/^[a-z0-9_]{3,20}$/.test(usernameLc)) {
-      return errorResponse(
-        "Username must be 3-20 chars (a-z, 0-9, _)",
-        400
-      );
-    }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailLc)) {
       return errorResponse("Invalid email format", 400);
     }
 
-    const exists = await db.user.findFirst({
-      where: {
-        OR: [{ email: emailLc }, { username: usernameLc }],
-      },
-      select: { id: true, email: true, username: true },
+    // Auto-generate username from email (e.g., "john.doe@example.com" → "john_doe")
+    // Ensure it matches the [a-z0-9_] pattern and is unique.
+    let baseUsername = emailLc
+      .split("@")[0]
+      .replace(/[^a-z0-9_]/g, "_")
+      .replace(/_+/g, "_")
+      .replace(/^_|_$/g, "")
+      .slice(0, 18);
+    if (baseUsername.length < 3) baseUsername = "user_" + Date.now().toString(36).slice(-4);
+
+    let usernameLc = baseUsername;
+    let suffix = 1;
+    while (await db.user.findUnique({ where: { username: usernameLc } })) {
+      usernameLc = `${baseUsername}_${suffix}`;
+      suffix++;
+      if (suffix > 999) break;
+    }
+
+    // Auto-generate display name from email prefix
+    const displayName = body.name?.trim() || emailLc.split("@")[0].replace(/[._]/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase());
+
+    // Check if email already registered
+    const exists = await db.user.findUnique({
+      where: { email: emailLc },
+      select: { id: true, email: true },
     });
     if (exists) {
-      if (exists.email === emailLc) {
-        return errorResponse("Email already registered", 400);
-      }
-      return errorResponse("Username already taken", 400);
+      return errorResponse("Email already registered", 400);
     }
 
     // Generate unique TTID
@@ -87,7 +96,7 @@ export async function POST(req: Request) {
     const user = await db.user.create({
       data: {
         ttid,
-        name: String(name).trim(),
+        name: displayName,
         username: usernameLc,
         email: emailLc,
         phone: phone ? String(phone).trim() : null,
