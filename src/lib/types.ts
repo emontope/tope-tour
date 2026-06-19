@@ -13,7 +13,7 @@ export type ThemeId =
 
 export type TournamentType = "BR" | "CS" | "LW" | "1v1";
 export type TournamentStatus = "upcoming" | "active" | "completed" | "cancelled";
-export type TxType = "deposit" | "withdraw" | "manual_adjust" | "subscription" | "redeem";
+export type TxType = "deposit" | "withdraw" | "manual_adjust" | "subscription" | "redeem" | "referral_commission";
 export type TxStatus = "pending" | "approved" | "rejected";
 export type PaymentMethod = "bKash" | "Nagad";
 

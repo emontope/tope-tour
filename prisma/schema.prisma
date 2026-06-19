@@ -46,6 +46,9 @@ model User {
   adminLogs         AdminLog[]   @relation("AdminActor")
   referralsMade     Referral[]   @relation("Referrer")
   referralEntry     Referral?    @relation("ReferredUser")
+  // Referral commission earnings
+  commissionsEarned    ReferralEarning[] @relation("CommissionReferrer")
+  commissionsGenerated ReferralEarning[] @relation("CommissionReferred")
 }
 
 model Tournament {
@@ -216,4 +219,18 @@ model Referral {
   referredUser User  @relation("ReferredUser", fields: [referredUserId], references: [id], onDelete: Cascade)
 
   @@unique([referredUserId]) // each user can only be referred once
+}
+
+model ReferralEarning {
+  id               String   @id @default(cuid())
+  referrerId       String   // user who referred (earns the commission)
+  referredUserId   String   // user who made the deposit
+  transactionId    String   // the deposit transaction that triggered commission
+  commissionAmount Int      // 10% of deposit amount
+  createdAt        DateTime @default(now())
+
+  referrer     User @relation("CommissionReferrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  referredUser User @relation("CommissionReferred", fields: [referredUserId], references: [id], onDelete: Cascade)
+
+  @@unique([transactionId]) // one commission per deposit only — prevents duplicates
 }

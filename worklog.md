@@ -518,3 +518,42 @@ Stage Summary:
   * src/components/admin/AdminSidebar.tsx (TrophyIcon import + new matchResults nav item after tournaments)
 - Files created:
   * src/components/admin/AdminMatchResults.tsx (full match results management UI — ~490 lines, pure Tailwind, point calc preview mirroring API logic, read-only/edit modes, mobile-responsive table)
+
+---
+Task ID: 10
+Agent: main
+Task: Referral commission system (10% on deposit success)
+
+Work Log:
+- Added ReferralEarning model to Prisma schema (id, referrerId, referredUserId, transactionId, commissionAmount, createdAt) with @@unique([transactionId]) to prevent duplicate commissions per deposit
+- Added User relations: commissionsEarned + commissionsGenerated
+- Ran db:push + db:generate to sync schema and regenerate Prisma client
+- Rewrote src/app/api/transactions/[id]/approve/route.ts with commission trigger:
+  - On deposit approval (status pending → approved), inside the same $transaction:
+    1. Credit depositor's balance (amount + promoBonus)
+    2. Mark transaction approved
+    3. Increment promo usage if promo code used
+    4. Look up depositor's referredByCode
+    5. If referrer exists AND referrer.id !== depositor.id (self-referral guard):
+       - commissionAmount = floor(depositAmount * 0.10)
+       - Create ReferralEarning record (unique on transactionId — idempotent)
+       - Credit referrer's balance atomically
+       - Create a Transaction record for referrer (type="referral_commission", status="approved")
+    6. If ReferralEarning already exists for this transaction, catch the unique constraint error and skip (idempotent — no double commission)
+- Updated GET /api/referrals to include commission stats: totalCommission, commissionCount, commissionHistory[] (with referredUserName, amount, date, transactionId)
+- Added "referral_commission" to TxType union
+- Added COMMISSION_RATE constant (0.10 = 10%)
+
+Stage Summary:
+- Full end-to-end test verified with curl:
+  1. Registered "testreferral" with referral code "REF-JOHN1" → referredByCode stored ✓
+  2. Created deposit ৳2000 → status "pending" ✓
+  3. Admin approved deposit → status "approved" ✓
+  4. Commission triggered: referrerCommission.given=true, amount=200 (10% of 2000) ✓
+  5. John Doe (referrer) balance: 5250 → 5450 (+200) ✓
+  6. ReferralEarning record created with correct referrerId/referredUserId/transactionId/commissionAmount ✓
+  7. Duplicate prevention: re-approve same deposit blocked ("Transaction already approved") + @@unique constraint as backup ✓
+  8. /api/referrals returns totalCommission=200, commissionCount=1 ✓
+- Fraud prevention: self-referral impossible at registration (user gets code AFTER creation), explicit referrer.id !== tx.userId check in commission logic
+- Lint: 0 errors
+- No Firebase used — pure Node.js + Prisma + SQLite + JWT

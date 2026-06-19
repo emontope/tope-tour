@@ -1,4 +1,4 @@
-// Referrals — get current user's referral stats
+// Referrals — get current user's referral stats + commission earnings
 import { db } from "@/lib/db";
 import {
   getUserFromRequest,
@@ -37,11 +37,40 @@ export async function GET(req: Request) {
       rewardGiven: r.rewardGiven,
     }));
 
+    // ====== Commission earnings ======
+    const earnings = await db.referralEarning.findMany({
+      where: { referrerId: user.id },
+      include: {
+        referredUser: {
+          select: { name: true, username: true },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const totalCommission = earnings.reduce(
+      (sum, e) => sum + e.commissionAmount,
+      0
+    );
+
+    const commissionHistory = earnings.map((e) => ({
+      id: e.id,
+      amount: e.commissionAmount,
+      referredUserName: e.referredUser.name,
+      referredUsername: e.referredUser.username,
+      transactionId: e.transactionId,
+      date: e.createdAt.toISOString(),
+    }));
+
     return json({
       referralCode: user.referralCode,
       referredByCode: user.referredByCode,
       referralCount: referrals.length,
       referredUsers,
+      // Commission stats
+      totalCommission,
+      commissionCount: earnings.length,
+      commissionHistory,
     });
   } catch (e: any) {
     return errorResponse(e?.message || "Failed to fetch referrals", 500);
