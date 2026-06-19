@@ -26,6 +26,7 @@ import {
   ArrowRightIcon,
 } from "@/components/icons";
 import type { Banner, Tournament, TournamentType } from "@/lib/types";
+import { useSocket } from "@/hooks/use-socket";
 
 // Conversion: 1 USD = 110 BDT (rounded). Display only.
 const TAKA_PER_USD = 110;
@@ -102,6 +103,14 @@ export default function HomeScreen() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Real-time: refetch when a new tournament is created
+  useSocket({
+    onTournamentCreated: () => {
+      fetchData();
+      toast({ title: t("success"), description: t("newTournament") });
+    },
+  });
 
   // Banner auto-rotate
   useEffect(() => {

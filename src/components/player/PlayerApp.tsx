@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore, useT } from "@/lib/store";
 import { api } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
+import { useSocket } from "@/hooks/use-socket";
 import { MegaphoneIcon, XIcon } from "@/components/icons";
 import BottomNav from "./BottomNav";
 import HomeScreen from "./HomeScreen";
@@ -15,9 +17,19 @@ import ThemeApplyOverlay from "./ThemeApplyOverlay";
 
 export default function PlayerApp() {
   const t = useT();
+  const { toast } = useToast();
   const playerTab = useAppStore((s) => s.playerTab);
   const [announcement, setAnnouncement] = useState<string | null>(null);
   const [showAnnouncement, setShowAnnouncement] = useState(true);
+
+  // Global socket listener — catches match_updated events regardless of
+  // which tab the user is on. Home and Leaderboard screens have their own
+  // listeners for tab-specific refresh behavior.
+  useSocket({
+    onMatchUpdated: () => {
+      toast({ description: t("matchUpdated") });
+    },
+  });
 
   // Fetch announcement from settings
   useEffect(() => {

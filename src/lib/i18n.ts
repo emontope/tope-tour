@@ -280,6 +280,38 @@ export const translations = {
     maintenanceTitle: "Under Maintenance",
     maintenanceDesc: "The app is currently under maintenance. Please check back later.",
 
+    // Realtime socket toasts
+    newTournament: "New tournament available!",
+    leaderboardUpdated: "Leaderboard updated!",
+    matchUpdated: "Match results updated!",
+
+    // Referral
+    referralCode: "Referral Code",
+    referralCodeDesc: "Share your code with friends. When they register, you'll earn rewards!",
+    copyCode: "Copy Code",
+    copied: "Copied!",
+    referralCount: "people joined using your code",
+    referredUsers: "Referred Users",
+    referralBadge: "Referral",
+    noReferrals: "No referrals yet. Share your code to invite friends!",
+    joinDate: "Join Date",
+
+    // Match Results (admin)
+    matchResults: "Match Results",
+    enterResults: "Enter Results",
+    selectTournament: "Select Tournament",
+    kills: "Kills",
+    placement: "Placement",
+    submitResults: "Submit Results",
+    resultsSubmitted: "Results submitted! Leaderboard updated.",
+    editResults: "Edit Results",
+    resultsExist: "Results already entered for this tournament",
+    pointsPreview: "Points Preview",
+    noPlayersRegistered: "No players registered for this tournament yet",
+    prizeWonField: "Prize Won",
+    totalPoints: "Total Points",
+    placementHint: "1 = first place",
+
     // Common
     close: "Close",
     next: "Next",
@@ -554,6 +586,38 @@ export const translations = {
     error: "ত্রুটি",
     maintenanceTitle: "মেইনটেন্যান্সে",
     maintenanceDesc: "অ্যাপ বর্তমানে মেইনটেন্যান্সে আছে। পরে আবার চেক করুন।",
+
+    // Realtime socket toasts
+    newTournament: "নতুন টুর্নামেন্ট এসেছে!",
+    leaderboardUpdated: "লিডারবোর্ড আপডেট হয়েছে!",
+    matchUpdated: "ম্যাচ ফলাফল আপডেট হয়েছে!",
+
+    // Referral
+    referralCode: "রেফারেল কোড",
+    referralCodeDesc: "আপনার বন্ধুদের সাথে কোড শেয়ার করুন। তারা রেজিস্টার করলে আপনি পুরস্কার পাবেন!",
+    copyCode: "কোড কপি করুন",
+    copied: "কপি হয়েছে!",
+    referralCount: "জন আপনার কোড ব্যবহার করে যোগ দিয়েছে",
+    referredUsers: "রেফার করা ইউজার",
+    referralBadge: "রেফারেল",
+    noReferrals: "এখনো কোনো রেফারেল নেই। বন্ধুদের আমন্ত্রণ জানাতে কোড শেয়ার করুন!",
+    joinDate: "যোগদানের তারিখ",
+
+    // Match Results (admin)
+    matchResults: "ম্যাচ ফলাফল",
+    enterResults: "ফলাফল লিখুন",
+    selectTournament: "টুর্নামেন্ট নির্বাচন করুন",
+    kills: "কিল",
+    placement: "পজিশন",
+    submitResults: "ফলাফল জমা দিন",
+    resultsSubmitted: "ফলাফল জমা হয়েছে! লিডারবোর্ড আপডেট হয়েছে।",
+    editResults: "ফলাফল সম্পাদনা",
+    resultsExist: "এই টুর্নামেন্টের ফলাফল ইতিমধ্যে লেখা হয়েছে",
+    pointsPreview: "পয়েন্ট প্রিভিউ",
+    noPlayersRegistered: "এই টুর্নামেন্টে এখনো কেউ নিবন্ধিত নন",
+    prizeWonField: "জেতা পুরস্কার",
+    totalPoints: "মোট পয়েন্ট",
+    placementHint: "১ = প্রথম স্থান",
 
     close: "বন্ধ",
     next: "পরবর্তী",

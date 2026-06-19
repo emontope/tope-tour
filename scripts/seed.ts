@@ -12,10 +12,18 @@ const TT = () => {
   return id;
 };
 
+const RC = () => {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "REF-";
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+};
+
 async function main() {
   console.log("🌱 Seeding Tope Tour demo data...");
 
   // Clean (order matters due to FKs)
+  await prisma.referral.deleteMany();
   await prisma.adminLog.deleteMany();
   await prisma.subscription.deleteMany();
   await prisma.redeemUsage.deleteMany();
@@ -37,6 +45,7 @@ async function main() {
       username: "admin",
       email: "mdazizsim4@gmail.com",
       passwordHash: hashPassword("siam@123"),
+      referralCode: "REF-ADMIN",
       phone: "01812345678",
       balance: 100000,
       proStatus: "max",
@@ -52,6 +61,7 @@ async function main() {
       username: "johndoe",
       email: "player@demo.com",
       passwordHash: hashPassword("demo123"),
+      referralCode: "REF-JOHN1",
       phone: "01712345678",
       balance: 5250,
       proStatus: "max",
@@ -69,6 +79,7 @@ async function main() {
       username: "janesmith",
       email: "player2@demo.com",
       passwordHash: hashPassword("demo123"),
+      referralCode: "REF-JANE2",
       phone: "01912345678",
       balance: 1500,
       proStatus: "free",
@@ -85,6 +96,7 @@ async function main() {
       username: "proplayer",
       email: "pro@demo.com",
       passwordHash: hashPassword("demo123"),
+      referralCode: "REF-PRO45",
       phone: "01512345678",
       balance: 3200,
       proStatus: "pro",
@@ -110,6 +122,9 @@ async function main() {
         username: `user${i + 4}`,
         email: `user${i + 4}@demo.com`,
         passwordHash: hashPassword("demo123"),
+        referralCode: RC(),
+        // First 3 extra users were referred by player1 (John Doe)
+        referredByCode: i < 3 ? player1.referralCode : i < 6 ? player3.referralCode : null,
         balance: 500 + Math.floor(Math.random() * 3000),
         proStatus: i % 3 === 0 ? "pro" : "free",
         proExpiry: i % 3 === 0 ? new Date("2026-12-31") : null,
@@ -119,6 +134,20 @@ async function main() {
       },
     });
     extraUsers.push(u);
+  }
+
+  // ===== Referral relationships =====
+  // Create referral records for the users who were referred
+  for (let i = 0; i < 6 && i < extraUsers.length; i++) {
+    const referrer = i < 3 ? player1 : player3;
+    await prisma.referral.create({
+      data: {
+        referrerId: referrer.id,
+        referredUserId: extraUsers[i].id,
+        referralCode: referrer.referralCode,
+        rewardGiven: false,
+      },
+    });
   }
 
   // ===== Tournaments =====

@@ -441,3 +441,80 @@ Stage Summary:
 - VLM ratings: Login 9/10, Home 8/10, Profile 9/10, Admin dashboard 8/10, Admin tournaments 8/10, Garou theme home 9/10, Garou theme profile (neutral) 9/10
 - Lint: 0 errors. Dev log: zero errors.
 - Theme scoping verified: Cosmic Garou background shows on Home, but Profile/nav/dialogs stay neutral white. Perfect separation.
+
+---
+Task ID: 8-realtime
+Agent: full-stack-developer
+Task: Create Socket.io realtime mini-service
+
+Work Log:
+- Read worklog.md + examples/websocket/server.ts for context and the established Socket.io pattern
+- Created /home/z/my-project/mini-services/realtime/package.json (name: tope-tour-realtime, dev: bun --hot index.ts, dep: socket.io ^4.8.3)
+- Created /home/z/my-project/mini-services/realtime/index.ts implementing the realtime service
+- Ran `bun install` (resolved socket.io@4.8.3, 22 packages, lockfile saved)
+- Started the service in the background with `bun run dev > realtime.log 2>&1 &`
+- Diagnosed an HTTP-routing conflict: with `path: '/'`, engine.io's prefix-match `check(req)` (`path === req.url.slice(0, path.length)`) returns true for EVERY URL, so the engine.io handler intercepts POST /emit and returns `{"code":0,"message":"Transport unknown"}` (HTTP 400). The naive `createServer(handler)` approach from the task spec therefore cannot serve /emit.
+- Resolved it by attaching Socket.io FIRST, then saving its `request` listeners, removing them, and installing a single dispatcher that runs our HTTP endpoints (POST /emit, GET /health) and delegates everything else to the saved engine.io handler. The `upgrade` listener (WebSocket upgrades) is untouched, so realtime WS connections still work.
+- Verified all endpoints:
+  * POST /emit (valid {event,data}) -> {"ok":true} HTTP 200, event broadcast via io.emit()
+  * POST /emit (invalid JSON)       -> {"error":"Invalid JSON"} HTTP 400
+  * POST /emit (missing event)      -> {"ok":true} HTTP 200 (warns in log)
+  * GET  /health                    -> {"ok":true,"service":"tope-tour-realtime","port":3001} HTTP 200
+  * GET  /?EIO=4&transport=polling  -> engine.io handshake (sid + upgrades) HTTP 200 (proves socket.io still works)
+- Ran an end-to-end test using the project's installed socket.io-client: connected a real WebSocket to http://localhost:3001 with path '/', called POST /emit from the same script, and the client received the broadcast event. Full realtime round-trip confirmed.
+
+Stage Summary:
+- Files created:
+  * /home/z/my-project/mini-services/realtime/package.json
+  * /home/z/my-project/mini-services/realtime/index.ts (service code)
+  * /home/z/my-project/mini-services/realtime/realtime.log (runtime log, auto-generated)
+- Port: 3001 (hardcoded, NOT from env)
+- Socket.io path: '/' (required by Caddy gateway)
+- CORS: origin "*", methods GET/POST
+- Internal HTTP endpoint: POST /emit  ->  body { event: string, data?: any }  ->  io.emit(event, data)  ->  response { ok: true }
+- Liveness endpoint: GET /health -> { ok, service, port }
+- Graceful shutdown on SIGTERM/SIGINT (closes io then httpServer)
+- Service is running in the background (PID verified) and ready for Next.js API routes to POST /emit for broadcasts
+- Frontend usage pattern: `io("/?XTransformPort=3001")` — Caddy forwards to localhost:3001 path '/'
+
+Important design note for downstream agents:
+- With Socket.io `path: '/'`, engine.io intercepts ALL HTTP requests via prefix match. A plain `createServer(handler)` will NOT receive /emit requests. The current implementation re-orders listeners so our HTTP dispatcher runs first; if you need to add more internal HTTP endpoints, add them inside the `httpServer.on('request', ...)` handler in index.ts (NOT as a createServer callback).
+- Next.js API routes should broadcast via: `fetch('http://localhost:3001/emit', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ event, data }) })` (server-side, so direct localhost is fine — no Caddy/XTransformPort needed).
+
+---
+Task ID: 9-integration
+Agent: full-stack-developer
+Task: Real-time socket integration + match results UI + referral display
+
+Work Log:
+- Read worklog.md to understand prior tasks (1 foundation, 2 player, 3a/3b admin, 7 refactor, 8 realtime socket mini-service)
+- Read all target files: src/hooks/use-socket.ts, src/components/player/{HomeScreen,LeaderboardScreen,PlayerApp,ProfileScreen,RegisterScreen}.tsx, src/components/admin/{AdminApp,AdminSidebar}.tsx, src/lib/{i18n,store,api,types}.ts, src/components/icons.tsx, src/hooks/use-toast.ts, src/components/admin/_helpers.ts, src/components/ui/{table,dialog}.tsx
+- Read API routes to confirm shapes: /api/referrals (GET { referralCode, referredByCode, referralCount, referredUsers[] }), /api/tournaments/[id]/results (POST { results: [{ userId, kills, position, prizeWon? }] } / GET { tournamentId, results: [...] }), /api/tournaments/[id]/players (GET { players }), /api/auth/register (POST accepts referralCode)
+- Part 1 — Real-time integration:
+  * HomeScreen.tsx: imported useSocket, called once with onTournamentCreated → fetchData() refetch + toast "New tournament available!"
+  * LeaderboardScreen.tsx: imported useSocket + useToast, refactored fetch into useCallback(fetchLeaderboard), called useSocket with onLeaderboardUpdated → refetch + subtle toast "Leaderboard updated!"
+  * PlayerApp.tsx: added global useSocket listener for onMatchUpdated → toast "Match results updated!" (catches events regardless of active tab)
+- Part 2 — Admin Match Results UI:
+  * Created src/components/admin/AdminMatchResults.tsx (~490 lines): tournament Select dropdown (filters active+completed only), player results table with name/@username/Kills/Placement inputs, live points preview (kills×10 + placement-tier pts: 1=50,2=40,3=35,4=30,5-10=20,11-20=10,21+=5), total points footer, Submit Results button (POST /api/tournaments/[id]/results), Edit button when results already entered (read-only mode by default), amber status banner, empty/loading states. Pure Tailwind (bg-white dark:bg-gray-900 border, NO glass), responsive table with overflow-x-auto, uses shadcn Table/Select/Input/Button/Skeleton.
+  * AdminApp.tsx: added AdminMatchResults import + renderSection case "matchResults"
+  * AdminSidebar.tsx: added TrophyIcon import + new NAV_ITEM { id: "matchResults", labelKey: "matchResults", Icon: TrophyIcon } placed after tournaments
+- Part 3 — Referral display in Profile:
+  * ProfileScreen.tsx: imported GiftIcon + CopyIcon, added referralOpen state, added header badge (REF-XXXXXX pill in blue/10 tint with GiftIcon, displayed next to TTID), added new menu item "Referral Code" with GiftIcon (rightLabel shows the user's code), added ReferralDialog component + ReferralContent sub-component (mount-only fetch via /api/referrals, large copyable code, copy button with navigator.clipboard + fallback, referral count card, scrollable list of referred users with avatar/name/@username/join date, rewards note). Split into ReferralContent sub-component so state resets fresh each time the dialog opens (DialogPortal mounts/unmounts content).
+- Part 4 — Referral code in Register:
+  * RegisterScreen.tsx: imported GiftIcon, added referralCode state, added optional Referral Code input field (uppercase transform, font-mono, maxLength 12, placeholder "Referral Code (optional)") between Phone and Password, sent as referralCode in POST /api/auth/register body (only if non-empty)
+- i18n (src/lib/i18n.ts): added 16 new translation keys (English + Bengali) for: newTournament, leaderboardUpdated, matchUpdated, referralCode, referralCodeDesc, copyCode, copied, referralCount, referredUsers, referralBadge, noReferrals, joinDate, matchResults, enterResults, selectTournament, kills, placement, submitResults, resultsSubmitted, editResults, resultsExist, pointsPreview, noPlayersRegistered, prizeWonField, totalPoints, placementHint
+- Lint: my code is lint-clean (0 errors in my modified files). Pre-existing 5 errors remain in src/hooks/use-socket.ts (react-hooks/refs: cbRef.current assignment + socketRef.current read in return statement) — added by Task 8 agent. Per Task 9 rule #9 "Do NOT modify the use-socket hook itself", I did NOT touch that file.
+- Dev log: clean compiles, no errors from my changes. Pre-existing 500 errors on POST /api/auth/login are from Task 8's bcrypt migration (seed data has stale hashes — not in scope of Task 9).
+
+Stage Summary:
+- Files modified:
+  * src/lib/i18n.ts (added 16+16 EN/BN translation keys for referral/match-results/socket)
+  * src/components/player/HomeScreen.tsx (useSocket + tournament_created refetch + toast)
+  * src/components/player/LeaderboardScreen.tsx (useSocket + leaderboard_updated refetch + toast, refactored fetch to useCallback)
+  * src/components/player/PlayerApp.tsx (global useSocket listener for match_updated toast)
+  * src/components/player/ProfileScreen.tsx (GiftIcon/CopyIcon imports, referralOpen state, header REF badge, Referral Code menu item, ReferralDialog + ReferralContent components)
+  * src/components/player/RegisterScreen.tsx (GiftIcon import, referralCode state, optional Referral Code input, POST body includes referralCode)
+  * src/components/admin/AdminApp.tsx (AdminMatchResults import + renderSection case "matchResults")
+  * src/components/admin/AdminSidebar.tsx (TrophyIcon import + new matchResults nav item after tournaments)
+- Files created:
+  * src/components/admin/AdminMatchResults.tsx (full match results management UI — ~490 lines, pure Tailwind, point calc preview mirroring API logic, read-only/edit modes, mobile-responsive table)

@@ -4,6 +4,7 @@ import { useAppStore, useT } from "@/lib/store";
 import {
   ChartIcon,
   GamepadIcon,
+  TrophyIcon,
   WalletCardIcon,
   UsersIcon,
   MailIcon,
@@ -27,6 +28,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { id: "dashboard", labelKey: "dashboard", Icon: ChartIcon },
   { id: "tournaments", labelKey: "tournaments", Icon: GamepadIcon },
+  { id: "matchResults", labelKey: "matchResults", Icon: TrophyIcon },
   { id: "transactions", labelKey: "transactions", Icon: WalletCardIcon },
   { id: "users", labelKey: "users", Icon: UsersIcon },
   { id: "mail", labelKey: "mailSystem", Icon: MailIcon },

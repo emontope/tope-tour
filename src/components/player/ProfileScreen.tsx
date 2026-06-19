@@ -31,6 +31,8 @@ import {
   LockIcon,
   ArrowRightIcon,
   CrownIcon,
+  GiftIcon,
+  CopyIcon,
 } from "@/components/icons";
 import { THEMES, canUseTheme, getThemeById } from "@/lib/themes";
 import type { ThemeId, Mail, Settings, ProStatus } from "@/lib/types";
@@ -94,6 +96,7 @@ export default function ProfileScreen() {
   const [redeemOpen, setRedeemOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
   const [mailOpen, setMailOpen] = useState(false);
+  const [referralOpen, setReferralOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [upgradePlan, setUpgradePlan] = useState<"pro" | "max">("pro");
@@ -237,8 +240,19 @@ export default function ProfileScreen() {
                 </span>
               )}
             </div>
-            <div className="mt-0.5 text-xs text-[var(--neutral-text-secondary)]">
-              @{user?.username} · {user?.ttid}
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--neutral-text-secondary)]">
+              <span>
+                @{user?.username} · {user?.ttid}
+              </span>
+              {user?.referralCode && (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full bg-[#2563EB]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#2563EB]"
+                  title={t("referralCode")}
+                >
+                  <GiftIcon size={10} />
+                  {user.referralCode}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -306,6 +320,13 @@ export default function ProfileScreen() {
           label={t("redeemCode")}
           onClick={() => setRedeemOpen(true)}
           accent="#2563EB"
+        />
+        <MenuItem
+          Icon={GiftIcon}
+          label={t("referralCode")}
+          onClick={() => setReferralOpen(true)}
+          accent="#2563EB"
+          rightLabel={user?.referralCode}
         />
         <MenuItem
           Icon={PaletteIcon}
@@ -414,6 +435,9 @@ export default function ProfileScreen() {
 
       {/* Mail dialog */}
       <MailDialog open={mailOpen} onOpenChange={setMailOpen} />
+
+      {/* Referral dialog */}
+      <ReferralDialog open={referralOpen} onOpenChange={setReferralOpen} />
 
       {/* Upgrade dialog (subscription) */}
       <UpgradeDialog
@@ -1093,5 +1117,210 @@ function UpgradeForm({
         </div>
       )}
     </>
+  );
+}
+
+/* ---------- Referral ---------- */
+
+interface ReferredUser {
+  id: string;
+  name: string;
+  username: string;
+  ttid: string;
+  joinedDate: string;
+  rewardGiven: boolean;
+}
+
+interface ReferralData {
+  referralCode: string;
+  referredByCode: string | null;
+  referralCount: number;
+  referredUsers: ReferredUser[];
+}
+
+function ReferralDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
+  const t = useT();
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="glass-strong max-h-[90vh] max-w-md overflow-y-auto rounded-3xl tt-scroll">
+        <DialogHeader>
+          <DialogTitle
+            className="flex items-center justify-center gap-2 text-center text-lg font-black"
+            style={{ color: "var(--neutral-text)" }}
+          >
+            <GiftIcon size={18} />
+            {t("referralCode")}
+          </DialogTitle>
+          <DialogDescription className="text-center text-xs">
+            {t("referralCodeDesc")}
+          </DialogDescription>
+        </DialogHeader>
+        <ReferralContent />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ReferralContent() {
+  const t = useT();
+  const language = useAppStore((s) => s.language);
+  const [data, setData] = useState<ReferralData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
+
+  // Mount-only fetch — this component remounts each time the Dialog opens
+  // because DialogPortal only renders its content while `open` is true.
+  useEffect(() => {
+    let mounted = true;
+    api
+      .get("/api/referrals")
+      .then((res: any) => {
+        if (mounted) setData(res as ReferralData);
+      })
+      .catch(() => {
+        if (mounted) setData(null);
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleCopy = async () => {
+    if (!data?.referralCode) return;
+    try {
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(data.referralCode);
+      } else {
+        // Fallback for older browsers
+        const ta = document.createElement("textarea");
+        ta.value = data.referralCode;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // ignore
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="space-y-3">
+        <Skeleton className="h-20 w-full rounded-2xl" />
+        <Skeleton className="h-10 w-full rounded-xl" />
+        <Skeleton className="h-32 w-full rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="flex h-24 items-center justify-center text-sm text-[var(--neutral-text-secondary)]">
+        {t("noData")}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Referral code (large, copyable) */}
+      <div className="rounded-2xl bg-gradient-to-br from-[#2563EB]/10 to-[#2563EB]/5 p-4 text-center">
+        <div className="text-[10px] uppercase tracking-wider text-[var(--neutral-text-secondary)]">
+          {t("referralCode")}
+        </div>
+        <div
+          className="mt-1 break-all font-mono text-3xl font-black text-[#2563EB]"
+          aria-live="polite"
+        >
+          {data.referralCode}
+        </div>
+        <Button
+          onClick={handleCopy}
+          className="mt-3 w-full rounded-xl bg-[#2563EB] text-white hover:bg-[#1e40af]"
+        >
+          {copied ? (
+            <>
+              <CheckIcon size={14} />
+              {t("copied")}
+            </>
+          ) : (
+            <>
+              <CopyIcon size={14} />
+              {t("copyCode")}
+            </>
+          )}
+        </Button>
+      </div>
+
+      {/* Referral count */}
+      <div className="glass rounded-2xl p-4 text-center">
+        <div className="text-3xl font-black text-[var(--neutral-text)]">
+          {data.referralCount}
+        </div>
+        <div className="text-xs text-[var(--neutral-text-secondary)]">
+          {t("referralCount")}
+        </div>
+        {data.referredByCode && (
+          <div className="mt-2 text-[10px] text-[var(--neutral-text-secondary)]">
+            {t("referralBadge")}: {data.referredByCode}
+          </div>
+        )}
+      </div>
+
+      {/* Referred users list */}
+      <div>
+        <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
+          {t("referredUsers")}
+        </h4>
+        {data.referredUsers.length === 0 ? (
+          <div className="glass flex h-20 items-center justify-center rounded-2xl text-center text-xs text-[var(--neutral-text-secondary)]">
+            {t("noReferrals")}
+          </div>
+        ) : (
+          <div className="tt-scroll max-h-60 space-y-2 overflow-y-auto">
+            {data.referredUsers.map((u) => (
+              <div
+                key={u.id}
+                className="glass flex items-center gap-3 rounded-xl p-3"
+              >
+                <div
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+                  style={{ background: "#2563EB" }}
+                >
+                  {getInitials(u.name)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-bold text-[var(--neutral-text)]">
+                    {u.name}
+                  </div>
+                  <div className="truncate text-[11px] text-[var(--neutral-text-secondary)]">
+                    @{u.username} · {fmtDate(u.joinedDate, language)}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Note */}
+      <div className="rounded-xl bg-black/5 p-3 text-[10px] text-[var(--neutral-text-secondary)]">
+        {t("referralCodeDesc")}
+      </div>
+    </div>
   );
 }

@@ -1,18 +1,27 @@
-// Auth — register
+// Auth — register (JWT + bcrypt + referral system + rate limiting)
 import { db } from "@/lib/db";
 import {
   hashPassword,
   generateTTID,
+  generateReferralCode,
   createSession,
   toSafeUser,
   json,
   errorResponse,
+  rateLimit,
+  getClientIP,
 } from "@/lib/server-utils";
 
 export async function POST(req: Request) {
   try {
+    // Rate limit: 5 registrations per 10 minutes per IP
+    const ip = getClientIP(req);
+    if (!rateLimit(`register:${ip}`, 5, 600_000)) {
+      return errorResponse("Too many registrations. Please wait.", 429);
+    }
+
     const body = await req.json();
-    const { name, username, email, password, phone } = body || {};
+    const { name, username, email, password, phone, referralCode } = body || {};
 
     if (!name || !username || !email || !password) {
       return errorResponse("Missing required fields", 400);
@@ -54,6 +63,27 @@ export async function POST(req: Request) {
       ttid = generateTTID();
     }
 
+    // Generate unique referral code for the new user
+    let newReferralCode = generateReferralCode();
+    while (await db.user.findUnique({ where: { referralCode: newReferralCode } })) {
+      newReferralCode = generateReferralCode();
+    }
+
+    // Validate referral code if provided
+    let referrerId: string | null = null;
+    let referredByCode: string | null = null;
+    if (referralCode) {
+      const referrer = await db.user.findUnique({
+        where: { referralCode: String(referralCode).trim().toUpperCase() },
+      });
+      if (referrer) {
+        referrerId = referrer.id;
+        referredByCode = referrer.referralCode;
+      }
+      // If code is invalid, we silently ignore it (don't block registration)
+    }
+
+    // Create user (with referral info)
     const user = await db.user.create({
       data: {
         ttid,
@@ -68,8 +98,22 @@ export async function POST(req: Request) {
         language: "en",
         theme: "default",
         darkMode: false,
+        referralCode: newReferralCode,
+        referredByCode,
       },
     });
+
+    // Create referral relationship record
+    if (referrerId) {
+      await db.referral.create({
+        data: {
+          referrerId,
+          referredUserId: user.id,
+          referralCode: referredByCode!,
+          rewardGiven: false, // placeholder — admin can trigger reward later
+        },
+      });
+    }
 
     const token = createSession(user.id);
     return json({ user: toSafeUser(user), token }, 201);

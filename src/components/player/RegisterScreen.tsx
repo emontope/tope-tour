@@ -12,6 +12,7 @@ import {
   PersonIcon,
   MailIcon,
   RefreshIcon,
+  GiftIcon,
 } from "@/components/icons";
 
 interface RegisterScreenProps {
@@ -46,6 +47,7 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [referralCode, setReferralCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPwd, setShowPwd] = useState(false);
@@ -85,6 +87,7 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
         email: email.trim().toLowerCase(),
         password,
         phone: phone.trim() || undefined,
+        referralCode: referralCode.trim() || undefined,
       });
       toast({ title: t("success"), description: t("registered") });
       setSplashDone(true);
@@ -209,6 +212,25 @@ export default function RegisterScreen({ onSwitchToLogin }: RegisterScreenProps)
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+8801XXXXXXXXX"
               className="h-12 rounded-xl border-[#D9D9D9] bg-white/60 pl-10 text-base"
+            />
+          </div>
+
+          {/* Referral code (optional) */}
+          <label className="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
+            {t("referralCode")}
+          </label>
+          <div className="relative">
+            <GiftIcon
+              size={18}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--neutral-text-secondary)]"
+            />
+            <Input
+              type="text"
+              value={referralCode}
+              onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+              placeholder={`${t("referralCode")} (${"optional"})`}
+              className="h-12 rounded-xl border-[#D9D9D9] bg-white/60 pl-10 text-base font-mono uppercase"
+              maxLength={12}
             />
           </div>
 

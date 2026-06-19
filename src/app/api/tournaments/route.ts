@@ -6,6 +6,7 @@ import {
   json,
   errorResponse,
   logAdminAction,
+  emitSocketEvent,
 } from "@/lib/server-utils";
 
 function serializeTournament(t: any, registered = false) {
@@ -109,6 +110,9 @@ export async function POST(req: Request) {
       t.id,
       `Created tournament ${t.name}`
     );
+
+    // Emit real-time event: new tournament created
+    await emitSocketEvent("tournament_created", serializeTournament(t));
 
     return json({ tournament: serializeTournament(t) }, 201);
   } catch (e: any) {

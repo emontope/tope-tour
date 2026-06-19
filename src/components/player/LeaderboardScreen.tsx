@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useAppStore, useT } from "@/lib/store";
 import { api } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
+import { useSocket } from "@/hooks/use-socket";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TrophyIcon, CrownIcon } from "@/components/icons";
 import type { LeaderboardEntry } from "@/lib/types";
@@ -38,16 +40,32 @@ function ProBadge({ status }: { status: string }) {
 
 export default function LeaderboardScreen() {
   const t = useT();
+  const { toast } = useToast();
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    api
-      .get("/api/leaderboard")
-      .then((res: any) => setEntries(res?.leaderboard || []))
-      .catch(() => setEntries([]))
-      .finally(() => setLoading(false));
+  const fetchLeaderboard = useCallback(async () => {
+    try {
+      const res: any = await api.get("/api/leaderboard");
+      setEntries(res?.leaderboard || []);
+    } catch {
+      setEntries([]);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchLeaderboard();
+  }, [fetchLeaderboard]);
+
+  // Real-time: refetch + toast on leaderboard updates
+  useSocket({
+    onLeaderboardUpdated: () => {
+      fetchLeaderboard();
+      toast({ description: t("leaderboardUpdated") });
+    },
+  });
 
   const top3 = entries.slice(0, 3);
   const rest = entries.slice(3);

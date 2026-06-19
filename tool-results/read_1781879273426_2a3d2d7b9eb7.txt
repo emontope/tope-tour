@@ -1,0 +1,1098 @@
+     1→"use client";
+     2→
+     3→import { useCallback, useEffect, useState } from "react";
+     4→import { motion } from "framer-motion";
+     5→import { useAppStore, useT } from "@/lib/store";
+     6→import { api, formatTaka, formatUSD } from "@/lib/api";
+     7→import { useToast } from "@/hooks/use-toast";
+     8→import { Skeleton } from "@/components/ui/skeleton";
+     9→import { Switch } from "@/components/ui/switch";
+    10→import { Input } from "@/components/ui/input";
+    11→import { Button } from "@/components/ui/button";
+    12→import {
+    13→  Dialog,
+    14→  DialogContent,
+    15→  DialogHeader,
+    16→  DialogTitle,
+    17→  DialogDescription,
+    18→  DialogFooter,
+    19→} from "@/components/ui/dialog";
+    20→import {
+    21→  TicketIcon,
+    22→  PaletteIcon,
+    23→  MailIcon,
+    24→  GlobeIcon,
+    25→  CloudIcon,
+    26→  LogoutIcon,
+    27→  MoonIcon,
+    28→  SunIcon,
+    29→  RefreshIcon,
+    30→  CheckIcon,
+    31→  LockIcon,
+    32→  ArrowRightIcon,
+    33→  CrownIcon,
+    34→} from "@/components/icons";
+    35→import { THEMES, canUseTheme, getThemeById } from "@/lib/themes";
+    36→import type { ThemeId, Mail, Settings, ProStatus } from "@/lib/types";
+    37→import SlideToVerify from "./SlideToVerify";
+    38→
+    39→const TAKA_PER_USD = 110;
+    40→function fmtAmount(taka: number, showUSD: boolean) {
+    41→  return showUSD ? formatUSD(taka / TAKA_PER_USD) : formatTaka(taka);
+    42→}
+    43→
+    44→function getInitials(name: string): string {
+    45→  if (!name) return "?";
+    46→  const parts = name.trim().split(/\s+/);
+    47→  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    48→  return (parts[0][0] + parts[1][0]).toUpperCase();
+    49→}
+    50→
+    51→function fmtDate(iso: string, lang: string) {
+    52→  try {
+    53→    const d = new Date(iso);
+    54→    return d.toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", {
+    55→      day: "2-digit",
+    56→      month: "short",
+    57→      year: "numeric",
+    58→    });
+    59→  } catch {
+    60→    return iso;
+    61→  }
+    62→}
+    63→
+    64→function fmtDateTime(iso: string, lang: string) {
+    65→  try {
+    66→    const d = new Date(iso);
+    67→    return d.toLocaleString(lang === "bn" ? "bn-BD" : "en-GB", {
+    68→      day: "2-digit",
+    69→      month: "short",
+    70→      hour: "2-digit",
+    71→      minute: "2-digit",
+    72→    });
+    73→  } catch {
+    74→    return iso;
+    75→  }
+    76→}
+    77→
+    78→export default function ProfileScreen() {
+    79→  const t = useT();
+    80→  const { toast } = useToast();
+    81→  const user = useAppStore((s) => s.user);
+    82→  const language = useAppStore((s) => s.language);
+    83→  const showUSD = useAppStore((s) => s.showUSD);
+    84→  const theme = useAppStore((s) => s.theme);
+    85→  const darkMode = useAppStore((s) => s.darkMode);
+    86→  const setLanguage = useAppStore((s) => s.setLanguage);
+    87→  const setTheme = useAppStore((s) => s.setTheme);
+    88→  const setDarkMode = useAppStore((s) => s.setDarkMode);
+    89→  const setThemeApplying = useAppStore((s) => s.setThemeApplying);
+    90→  const patchUser = useAppStore((s) => s.patchUser);
+    91→  const updateBalance = useAppStore((s) => s.updateBalance);
+    92→  const logout = useAppStore((s) => s.logout);
+    93→
+    94→  const [redeemOpen, setRedeemOpen] = useState(false);
+    95→  const [themesOpen, setThemesOpen] = useState(false);
+    96→  const [mailOpen, setMailOpen] = useState(false);
+    97→  const [logoutOpen, setLogoutOpen] = useState(false);
+    98→  const [upgradeOpen, setUpgradeOpen] = useState(false);
+    99→  const [upgradePlan, setUpgradePlan] = useState<"pro" | "max">("pro");
+   100→
+   101→  const [settings, setSettings] = useState<Settings | null>(null);
+   102→  useEffect(() => {
+   103→    api.get("/api/settings").then((s: any) => setSettings(s)).catch(() => {});
+   104→  }, []);
+   105→
+   106→  const isProOrMax =
+   107→    user?.proStatus === "pro" || user?.proStatus === "max";
+   108→  const currentThemeMeta = getThemeById(theme);
+   109→  const darkModeAllowed = currentThemeMeta?.darkModeOnly !== true || theme === "default";
+   110→
+   111→  const handleSetLanguage = async (lang: "en" | "bn") => {
+   112→    setLanguage(lang);
+   113→    try {
+   114→      await api.patch("/api/users/profile", { language: lang });
+   115→    } catch {
+   116→      // ignore
+   117→    }
+   118→  };
+   119→
+   120→  const handleSetDarkMode = async (dark: boolean) => {
+   121→    if (!darkModeAllowed) {
+   122→      toast({
+   123→        title: t("error"),
+   124→        description: "Dark mode toggle only available for default theme",
+   125→        variant: "destructive",
+   126→      });
+   127→      return;
+   128→    }
+   129→    setDarkMode(dark);
+   130→    try {
+   131→      await api.patch("/api/users/profile", { darkMode: dark });
+   132→    } catch {
+   133→      // ignore
+   134→    }
+   135→  };
+   136→
+   137→  const handleRedeem = async (code: string) => {
+   138→    try {
+   139→      const res: any = await api.post("/api/redeem-codes/redeem", { code });
+   140→      toast({
+   141→        title: t("success"),
+   142→        description: `${t("codeApplied")}${res.reward}`,
+   143→      });
+   144→      if (typeof res.balance === "number") updateBalance(res.balance);
+   145→      setRedeemOpen(false);
+   146→    } catch (err: any) {
+   147→      let msg = err?.message || t("codeInvalid");
+   148→      if (msg.includes("already")) msg = t("codeUsed");
+   149→      else if (msg.includes("expired")) msg = t("codeExpired");
+   150→      toast({ title: t("error"), description: msg, variant: "destructive" });
+   151→    }
+   152→  };
+   153→
+   154→  const handleApplyTheme = async (themeId: ThemeId) => {
+   155→    const meta = getThemeById(themeId);
+   156→    if (!meta) return;
+   157→    if (!canUseTheme(meta, user?.proStatus || "free")) {
+   158→      setUpgradePlan(meta.requires === "max" ? "max" : "pro");
+   159→      setUpgradeOpen(true);
+   160→      return;
+   161→    }
+   162→    setThemesOpen(false);
+   163→    setThemeApplying(themeId);
+   164→    setTimeout(async () => {
+   165→      setThemeApplying(null);
+   166→      setTheme(themeId);
+   167→      // If theme is dark-mode-only, force dark mode on
+   168→      if (meta.darkModeOnly && !darkMode) {
+   169→        setDarkMode(true);
+   170→      }
+   171→      try {
+   172→        await api.patch("/api/users/profile", {
+   173→          theme: themeId,
+   174→          darkMode: meta.darkModeOnly ? true : darkMode,
+   175→        });
+   176→        patchUser({ theme: themeId });
+   177→      } catch {
+   178→        // ignore
+   179→      }
+   180→    }, 5000);
+   181→  };
+   182→
+   183→  const handleUpgradeClick = (plan: "pro" | "max") => {
+   184→    setUpgradePlan(plan);
+   185→    setUpgradeOpen(true);
+   186→  };
+   187→
+   188→  const handleLogout = async () => {
+   189→    try {
+   190→      await api.post("/api/auth/logout");
+   191→    } catch {
+   192→      // ignore
+   193→    }
+   194→    logout();
+   195→    setLogoutOpen(false);
+   196→  };
+   197→
+   198→  return (
+   199→    <div className="px-4 pb-28 pt-4">
+   200→      {/* Header card — neutral, not themed */}
+   201→      <motion.div
+   202→        initial={{ opacity: 0, y: -10 }}
+   203→        animate={{ opacity: 1, y: 0 }}
+   204→        className="glass-neutral mb-5 rounded-2xl p-5"
+   205→      >
+   206→        <div className="flex items-center gap-4">
+   207→          <div
+   208→            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-xl font-bold text-white shadow-lg"
+   209→            style={{ background: "#2563EB" }}
+   210→          >
+   211→            {user?.avatarUrl ? (
+   212→              <img
+   213→                src={user.avatarUrl}
+   214→                alt={user.name}
+   215→                className="h-full w-full rounded-full object-cover"
+   216→              />
+   217→            ) : (
+   218→              getInitials(user?.name || "P")
+   219→            )}
+   220→          </div>
+   221→          <div className="min-w-0 flex-1">
+   222→            <div className="flex items-center gap-1.5">
+   223→              <h2 className="truncate text-lg font-black text-[var(--neutral-text)]">
+   224→                {user?.name}
+   225→              </h2>
+   226→              {user?.proStatus === "pro" && (
+   227→                <span
+   228→                  className="badge-glow rounded px-1.5 py-0.5 text-[9px] font-black text-white"
+   229→                  style={{ background: "#2563EB" }}
+   230→                >
+   231→                  PRO
+   232→                </span>
+   233→              )}
+   234→              {user?.proStatus === "max" && (
+   235→                <span className="badge-max rounded bg-gradient-to-r from-amber-400 to-yellow-500 px-1.5 py-0.5 text-[9px] font-black text-black">
+   236→                  MAX
+   237→                </span>
+   238→              )}
+   239→            </div>
+   240→            <div className="mt-0.5 text-xs text-[var(--neutral-text-secondary)]">
+   241→              @{user?.username} · {user?.ttid}
+   242→            </div>
+   243→          </div>
+   244→        </div>
+   245→
+   246→        {/* Stats row */}
+   247→        <div className="mt-4 grid grid-cols-3 gap-2">
+   248→          <StatBox
+   249→            label={t("balance")}
+   250→            value={fmtAmount(user?.balance ?? 0, showUSD)}
+   251→          />
+   252→          <StatBox label={t("totalMatches")} value={`${user?.totalMatches ?? 0}`} />
+   253→          <StatBox
+   254→            label={t("currentPlan")}
+   255→            value={user?.proStatus?.toUpperCase() || "FREE"}
+   256→            accent={
+   257→              user?.proStatus === "max"
+   258→                ? "#F59E0B"
+   259→                : user?.proStatus === "pro"
+   260→                  ? "#2563EB"
+   261→                  : "#9CA3AF"
+   262→            }
+   263→          />
+   264→        </div>
+   265→
+   266→        {isProOrMax && user?.proExpiry && (
+   267→          <div className="mt-3 text-center text-[10px] text-[var(--neutral-text-secondary)]">
+   268→            {t("expiresOn")}: {fmtDate(user.proExpiry, language)}
+   269→          </div>
+   270→        )}
+   271→      </motion.div>
+   272→
+   273→      {/* Subscription upgrade (free users only) */}
+   274→      {!isProOrMax && (
+   275→        <motion.div
+   276→          initial={{ opacity: 0, y: 10 }}
+   277→          animate={{ opacity: 1, y: 0 }}
+   278→          className="mb-5"
+   279→        >
+   280→          <h3 className="mb-2 text-sm font-bold uppercase tracking-wider text-[var(--neutral-text-secondary)]">
+   281→            {t("subscriptionPlans")}
+   282→          </h3>
+   283→          <div className="grid grid-cols-2 gap-3">
+   284→            <UpgradeCard
+   285→              plan="pro"
+   286→              price={500}
+   287→              showUSD={showUSD}
+   288→              onUpgrade={() => handleUpgradeClick("pro")}
+   289→              t={t}
+   290→            />
+   291→            <UpgradeCard
+   292→              plan="max"
+   293→              price={1000}
+   294→              showUSD={showUSD}
+   295→              onUpgrade={() => handleUpgradeClick("max")}
+   296→              t={t}
+   297→            />
+   298→          </div>
+   299→        </motion.div>
+   300→      )}
+   301→
+   302→      {/* Menu items */}
+   303→      <div className="space-y-2">
+   304→        <MenuItem
+   305→          Icon={TicketIcon}
+   306→          label={t("redeemCode")}
+   307→          onClick={() => setRedeemOpen(true)}
+   308→          accent="#2563EB"
+   309→        />
+   310→        <MenuItem
+   311→          Icon={PaletteIcon}
+   312→          label={t("themes")}
+   313→          onClick={() => setThemesOpen(true)}
+   314→          accent={currentThemeMeta?.colors.primary}
+   315→          rightLabel={
+   316→            language === "bn"
+   317→              ? currentThemeMeta?.nameBn
+   318→              : currentThemeMeta?.name
+   319→          }
+   320→        />
+   321→        {isProOrMax && (
+   322→          <MenuItem
+   323→            Icon={MailIcon}
+   324→            label={t("mail")}
+   325→            onClick={() => setMailOpen(true)}
+   326→            accent="#0B0D55"
+   327→          />
+   328→        )}
+   329→        <MenuItem
+   330→          Icon={darkMode ? MoonIcon : SunIcon}
+   331→          label={t("darkMode")}
+   332→          accent="#2563EB"
+   333→          rightElement={
+   334→            <Switch
+   335→              checked={darkMode}
+   336→              onCheckedChange={handleSetDarkMode}
+   337→              disabled={!darkModeAllowed}
+   338→              aria-label={t("darkMode")}
+   339→            />
+   340→          }
+   341→        />
+   342→        <MenuItem
+   343→          Icon={GlobeIcon}
+   344→          label={t("language")}
+   345→          accent="#2563EB"
+   346→          rightElement={
+   347→            <div className="flex gap-1">
+   348→              <button
+   349→                type="button"
+   350→                onClick={() => handleSetLanguage("bn")}
+   351→                className={`rounded-md px-2 py-1 text-xs font-bold ${
+   352→                  language === "bn"
+   353→                    ? "bg-[#2563EB] text-white"
+   354→                    : "text-[var(--neutral-text-secondary)]"
+   355→                }`}
+   356→              >
+   357→                বাংলা
+   358→              </button>
+   359→              <button
+   360→                type="button"
+   361→                onClick={() => handleSetLanguage("en")}
+   362→                className={`rounded-md px-2 py-1 text-xs font-bold ${
+   363→                  language === "en"
+   364→                    ? "bg-[#2563EB] text-white"
+   365→                    : "text-[var(--neutral-text-secondary)]"
+   366→                }`}
+   367→              >
+   368→                English
+   369→              </button>
+   370→            </div>
+   371→          }
+   372→        />
+   373→        <MenuItem
+   374→          Icon={CloudIcon}
+   375→          label={t("helpSupport")}
+   376→          onClick={() => {
+   377→            if (settings?.telegramUrl) {
+   378→              window.open(settings.telegramUrl, "_blank");
+   379→            } else {
+   380→              toast({ title: t("error"), description: "No support link available", variant: "destructive" });
+   381→            }
+   382→          }}
+   383→          accent="#0B0D55"
+   384→        />
+   385→        <MenuItem
+   386→          Icon={LogoutIcon}
+   387→          label={t("signOut")}
+   388→          onClick={() => setLogoutOpen(true)}
+   389→          accent="#DC2626"
+   390→          isDanger
+   391→        />
+   392→      </div>
+   393→
+   394→      {/* App version footer */}
+   395→      <p className="mt-6 text-center text-[10px] text-[var(--neutral-text-secondary)]">
+   396→        TOPE TOUR v1.0 · {user?.ttid}
+   397→      </p>
+   398→
+   399→      {/* Redeem dialog */}
+   400→      <RedeemDialog
+   401→        open={redeemOpen}
+   402→        onOpenChange={setRedeemOpen}
+   403→        onSubmit={handleRedeem}
+   404→      />
+   405→
+   406→      {/* Themes dialog */}
+   407→      <ThemesDialog
+   408→        open={themesOpen}
+   409→        onOpenChange={setThemesOpen}
+   410→        currentTheme={theme}
+   411→        proStatus={user?.proStatus || "free"}
+   412→        onApply={handleApplyTheme}
+   413→      />
+   414→
+   415→      {/* Mail dialog */}
+   416→      <MailDialog open={mailOpen} onOpenChange={setMailOpen} />
+   417→
+   418→      {/* Upgrade dialog (subscription) */}
+   419→      <UpgradeDialog
+   420→        open={upgradeOpen}
+   421→        onOpenChange={setUpgradeOpen}
+   422→        plan={upgradePlan}
+   423→        onSuccess={() => {
+   424→          // Refresh user via /api/auth/me
+   425→          api.get("/api/auth/me").then((res: any) => {
+   426→            if (res?.user) patchUser(res.user);
+   427→          });
+   428→        }}
+   429→      />
+   430→
+   431→      {/* Logout confirm */}
+   432→      <Dialog open={logoutOpen} onOpenChange={setLogoutOpen}>
+   433→        <DialogContent className="glass-strong max-w-sm rounded-3xl">
+   434→          <DialogHeader>
+   435→            <DialogTitle className="text-center text-lg font-black" style={{ color: "var(--neutral-text)" }}>
+   436→              {t("signOut")}
+   437→            </DialogTitle>
+   438→            <DialogDescription className="text-center text-sm">
+   439→              Are you sure you want to log out?
+   440→            </DialogDescription>
+   441→          </DialogHeader>
+   442→          <DialogFooter className="flex-row gap-2">
+   443→            <Button
+   444→              variant="outline"
+   445→              className="flex-1 rounded-xl"
+   446→              onClick={() => setLogoutOpen(false)}
+   447→            >
+   448→              {t("cancel")}
+   449→            </Button>
+   450→            <Button
+   451→              className="flex-1 rounded-xl bg-red-600 text-white hover:bg-red-700"
+   452→              onClick={handleLogout}
+   453→            >
+   454→              {t("signOut")}
+   455→            </Button>
+   456→          </DialogFooter>
+   457→        </DialogContent>
+   458→      </Dialog>
+   459→    </div>
+   460→  );
+   461→}
+   462→
+   463→/* ---------- Sub-components ---------- */
+   464→
+   465→function StatBox({
+   466→  label,
+   467→  value,
+   468→  accent,
+   469→}: {
+   470→  label: string;
+   471→  value: string;
+   472→  accent?: string;
+   473→}) {
+   474→  return (
+   475→    <div className="rounded-xl bg-[var(--neutral-bg-tertiary)] p-3 text-center">
+   476→      <div className="text-[9px] uppercase tracking-wider text-[var(--neutral-text-secondary)]">
+   477→        {label}
+   478→      </div>
+   479→      <div
+   480→        className="mt-0.5 truncate text-sm font-black"
+   481→        style={{ color: accent || "var(--neutral-text)" }}
+   482→      >
+   483→        {value}
+   484→      </div>
+   485→    </div>
+   486→  );
+   487→}
+   488→
+   489→function MenuItem({
+   490→  Icon,
+   491→  label,
+   492→  onClick,
+   493→  rightElement,
+   494→  rightLabel,
+   495→  accent,
+   496→  isDanger,
+   497→}: {
+   498→  Icon: React.ComponentType<{ size?: number }>;
+   499→  label: string;
+   500→  onClick?: () => void;
+   501→  rightElement?: React.ReactNode;
+   502→  rightLabel?: string;
+   503→  accent?: string;
+   504→  isDanger?: boolean;
+   505→}) {
+   506→  // When rightElement contains interactive elements (Switch, buttons),
+   507→  // render a <div> to avoid invalid nested <button> HTML.
+   508→  const isInteractive = !!rightElement;
+   509→  const className =
+   510→    "glass-neutral flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left transition hover:shadow-md";
+   511→
+   512→  const inner = (
+   513→    <>
+   514→      <div
+   515→        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white"
+   516→        style={{
+   517→          background: isDanger ? "#DC2626" : accent || "#2563EB",
+   518→        }}
+   519→      >
+   520→        <Icon size={16} />
+   521→      </div>
+   522→      <span
+   523→        className={`flex-1 text-sm font-semibold ${isDanger ? "text-red-600 dark:text-red-400" : "text-[var(--neutral-text)]"}`}
+   524→      >
+   525→        {label}
+   526→      </span>
+   527→      {rightLabel && (
+   528→        <span className="text-xs font-bold uppercase text-[var(--neutral-text-secondary)]">
+   529→          {rightLabel}
+   530→        </span>
+   531→      )}
+   532→      {rightElement}
+   533→      {!rightElement && (
+   534→        <ArrowRightIcon
+   535→          size={14}
+   536→          className="text-[var(--neutral-text-tertiary)]"
+   537→        />
+   538→      )}
+   539→    </>
+   540→  );
+   541→
+   542→  if (isInteractive) {
+   543→    return <div className={className}>{inner}</div>;
+   544→  }
+   545→  return (
+   546→    <button
+   547→      type="button"
+   548→      onClick={onClick}
+   549→      disabled={!onClick}
+   550→      className={className}
+   551→    >
+   552→      {inner}
+   553→    </button>
+   554→  );
+   555→}
+   556→
+   557→function UpgradeCard({
+   558→  plan,
+   559→  price,
+   560→  showUSD,
+   561→  onUpgrade,
+   562→  t,
+   563→}: {
+   564→  plan: "pro" | "max";
+   565→  price: number;
+   566→  showUSD: boolean;
+   567→  onUpgrade: () => void;
+   568→  t: (k: string) => string;
+   569→}) {
+   570→  const isMax = plan === "max";
+   571→  return (
+   572→    <div
+   573→      className="glass hover-lift relative overflow-hidden rounded-2xl p-4"
+   574→      style={{
+   575→        borderTop: `3px solid ${isMax ? "#FFB6D9" : "#7D0D0D"}`,
+   576→      }}
+   577→    >
+   578→      {isMax && (
+   579→        <div className="absolute right-2 top-2">
+   580→          <CrownIcon size={14} className="text-amber-500" />
+   581→        </div>
+   582→      )}
+   583→      <div
+   584→        className={`text-xs font-black uppercase ${
+   585→          isMax ? "text-amber-500" : "text-[#7D0D0D]"
+   586→        }`}
+   587→      >
+   588→        {plan === "max" ? t("max") : t("pro")}
+   589→      </div>
+   590→      <div className="mt-1 text-2xl font-black text-[var(--neutral-text)]">
+   591→        {fmtAmount(price, showUSD)}
+   592→      </div>
+   593→      <div className="text-[10px] text-[var(--neutral-text-secondary)]">/{t("month")}</div>
+   594→      <button
+   595→        type="button"
+   596→        onClick={onUpgrade}
+   597→        className="btn-glow mt-3 w-full rounded-xl py-2 text-xs font-bold uppercase text-white"
+   598→        style={{ background: isMax ? "#FF6FB5" : "#2563EB" }}
+   599→      >
+   600→        {t("upgrade")}
+   601→      </button>
+   602→    </div>
+   603→  );
+   604→}
+   605→
+   606→function RedeemDialog({
+   607→  open,
+   608→  onOpenChange,
+   609→  onSubmit,
+   610→}: {
+   611→  open: boolean;
+   612→  onOpenChange: (o: boolean) => void;
+   613→  onSubmit: (code: string) => Promise<void>;
+   614→}) {
+   615→  const t = useT();
+   616→  return (
+   617→    <Dialog open={open} onOpenChange={onOpenChange}>
+   618→      <DialogContent className="glass-strong max-w-sm rounded-3xl">
+   619→        <DialogHeader>
+   620→          <DialogTitle className="flex items-center justify-center gap-2 text-center text-lg font-black" style={{ color: "var(--neutral-text)" }}>
+   621→            <TicketIcon size={18} />
+   622→            {t("redeemCode")}
+   623→          </DialogTitle>
+   624→        </DialogHeader>
+   625→        <RedeemForm onSubmit={onSubmit} />
+   626→      </DialogContent>
+   627→    </Dialog>
+   628→  );
+   629→}
+   630→
+   631→function RedeemForm({
+   632→  onSubmit,
+   633→}: {
+   634→  onSubmit: (code: string) => Promise<void>;
+   635→}) {
+   636→  const t = useT();
+   637→  const [code, setCode] = useState("");
+   638→  const [loading, setLoading] = useState(false);
+   639→
+   640→  const handleApply = async () => {
+   641→    if (!code.trim() || loading) return;
+   642→    setLoading(true);
+   643→    await onSubmit(code.trim());
+   644→    setLoading(false);
+   645→  };
+   646→
+   647→  return (
+   648→    <>
+   649→      <div>
+   650→        <label className="mb-1 block text-xs font-semibold uppercase text-[var(--neutral-text-secondary)]">
+   651→          {t("enterCode")}
+   652→        </label>
+   653→        <Input
+   654→          type="text"
+   655→          value={code}
+   656→          onChange={(e) => setCode(e.target.value.toUpperCase())}
+   657→          placeholder="WELCOME2024"
+   658→          className="h-12 rounded-xl font-mono text-base"
+   659→          autoFocus
+   660→        />
+   661→      </div>
+   662→      <DialogFooter>
+   663→        <Button
+   664→          className="btn-glow w-full rounded-xl text-white"
+   665→          style={{ background: "#2563EB" }}
+   666→          onClick={handleApply}
+   667→          disabled={!code.trim() || loading}
+   668→        >
+   669→          {loading ? (
+   670→            <>
+   671→              <RefreshIcon size={14} className="animate-spin" />
+   672→              {t("loading")}
+   673→            </>
+   674→          ) : (
+   675→            t("apply")
+   676→          )}
+   677→        </Button>
+   678→      </DialogFooter>
+   679→    </>
+   680→  );
+   681→}
+   682→
+   683→function ThemesDialog({
+   684→  open,
+   685→  onOpenChange,
+   686→  currentTheme,
+   687→  proStatus,
+   688→  onApply,
+   689→}: {
+   690→  open: boolean;
+   691→  onOpenChange: (o: boolean) => void;
+   692→  currentTheme: ThemeId;
+   693→  proStatus: ProStatus;
+   694→  onApply: (id: ThemeId) => void;
+   695→}) {
+   696→  const t = useT();
+   697→  const language = useAppStore((s) => s.language);
+   698→  return (
+   699→    <Dialog open={open} onOpenChange={onOpenChange}>
+   700→      <DialogContent className="glass-strong max-h-[90vh] overflow-y-auto rounded-3xl tt-scroll">
+   701→        <DialogHeader>
+   702→          <DialogTitle className="flex items-center justify-center gap-2 text-center text-lg font-black" style={{ color: "var(--neutral-text)" }}>
+   703→            <PaletteIcon size={18} />
+   704→            {t("themes")}
+   705→          </DialogTitle>
+   706→          <DialogDescription className="text-center text-xs">
+   707→            6 themes available · Free & Premium
+   708→          </DialogDescription>
+   709→        </DialogHeader>
+   710→
+   711→        <div className="grid grid-cols-2 gap-3">
+   712→          {THEMES.map((theme) => {
+   713→            const unlocked = canUseTheme(theme, proStatus);
+   714→            const isSelected = currentTheme === theme.id;
+   715→            const themeName = language === "bn" ? theme.nameBn : theme.name;
+   716→            return (
+   717→              <button
+   718→                key={theme.id}
+   719→                type="button"
+   720→                onClick={() => unlocked && onApply(theme.id)}
+   721→                disabled={!unlocked}
+   722→                className={`relative overflow-hidden rounded-2xl border-2 p-3 text-left transition-all ${
+   723→                  isSelected
+   724→                    ? "border-[#2563EB]"
+   725→                    : "border-transparent"
+   726→                } ${unlocked ? "hover-lift" : "opacity-60"}`}
+   727→                style={{
+   728→                  background: `linear-gradient(135deg, ${theme.colors.primary}22, ${theme.colors.accent}22)`,
+   729→                }}
+   730→              >
+   731→                {/* Color swatches */}
+   732→                <div className="mb-2 flex gap-1">
+   733→                  <div
+   734→                    className="h-8 w-8 rounded-lg"
+   735→                    style={{ background: theme.colors.primary }}
+   736→                  />
+   737→                  <div
+   738→                    className="h-8 w-8 rounded-lg"
+   739→                    style={{ background: theme.colors.secondary }}
+   740→                  />
+   741→                  <div
+   742→                    className="h-8 w-8 rounded-lg"
+   743→                    style={{ background: theme.colors.accent }}
+   744→                  />
+   745→                </div>
+   746→                <div className="text-xs font-bold text-[var(--neutral-text)]">
+   747→                  {themeName}
+   748→                </div>
+   749→                <div className="mt-0.5 text-[9px] uppercase text-[var(--neutral-text-secondary)]">
+   750→                  {theme.type === "default"
+   751→                    ? "Default"
+   752→                    : theme.type === "free"
+   753→                      ? "Free"
+   754→                      : theme.requires === "max"
+   755→                        ? "Max"
+   756→                        : "Pro"}
+   757→                  {theme.darkModeOnly && " · Dark"}
+   758→                </div>
+   759→
+   760→                {/* Status indicator */}
+   761→                {isSelected && (
+   762→                  <div className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#2563EB] text-white">
+   763→                    <CheckIcon size={11} />
+   764→                  </div>
+   765→                )}
+   766→                {!unlocked && (
+   767→                  <div className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-black/30 text-white">
+   768→                    <LockIcon size={11} />
+   769→                  </div>
+   770→                )}
+   771→                {!unlocked && (
+   772→                  <div className="mt-1 text-[9px] font-bold uppercase text-[#2563EB]">
+   773→                    {t("upgradeToUnlock")}
+   774→                  </div>
+   775→                )}
+   776→              </button>
+   777→            );
+   778→          })}
+   779→        </div>
+   780→
+   781→        <div className="mt-3 rounded-xl bg-black/5 p-3 text-[10px] text-[var(--neutral-text-secondary)]">
+   782→          Dark mode toggle is available for default theme only. Other themes have built-in dark/light variants.
+   783→        </div>
+   784→      </DialogContent>
+   785→    </Dialog>
+   786→  );
+   787→}
+   788→
+   789→function MailDialog({
+   790→  open,
+   791→  onOpenChange,
+   792→}: {
+   793→  open: boolean;
+   794→  onOpenChange: (o: boolean) => void;
+   795→}) {
+   796→  const t = useT();
+   797→  return (
+   798→    <Dialog open={open} onOpenChange={onOpenChange}>
+   799→      <DialogContent className="glass-strong max-h-[90vh] overflow-y-auto rounded-3xl tt-scroll">
+   800→        <DialogHeader>
+   801→          <DialogTitle className="flex items-center justify-center gap-2 text-center text-lg font-black" style={{ color: "var(--neutral-text)" }}>
+   802→            <MailIcon size={18} />
+   803→            {t("mail")}
+   804→          </DialogTitle>
+   805→        </DialogHeader>
+   806→        <MailList />
+   807→      </DialogContent>
+   808→    </Dialog>
+   809→  );
+   810→}
+   811→
+   812→function MailList() {
+   813→  const t = useT();
+   814→  const language = useAppStore((s) => s.language);
+   815→  const [mails, setMails] = useState<Mail[]>([]);
+   816→  const [loading, setLoading] = useState(true);
+   817→  const [expandedId, setExpandedId] = useState<string | null>(null);
+   818→
+   819→  useEffect(() => {
+   820→    let mounted = true;
+   821→    api
+   822→      .get("/api/mail")
+   823→      .then((res: any) => {
+   824→        if (mounted) setMails(res?.mails || []);
+   825→      })
+   826→      .catch(() => {
+   827→        if (mounted) setMails([]);
+   828→      })
+   829→      .finally(() => {
+   830→        if (mounted) setLoading(false);
+   831→      });
+   832→    return () => {
+   833→      mounted = false;
+   834→    };
+   835→  }, []);
+   836→
+   837→  if (loading) {
+   838→    return (
+   839→      <div className="space-y-2">
+   840→        {[0, 1].map((i) => (
+   841→          <Skeleton key={i} className="h-16 w-full rounded-xl" />
+   842→        ))}
+   843→      </div>
+   844→    );
+   845→  }
+   846→
+   847→  if (mails.length === 0) {
+   848→    return (
+   849→      <div className="flex h-24 items-center justify-center text-sm text-[var(--neutral-text-secondary)]">
+   850→        {t("noMail")}
+   851→      </div>
+   852→    );
+   853→  }
+   854→
+   855→  return (
+   856→    <div className="space-y-2">
+   857→      {mails.map((m) => {
+   858→        const expanded = expandedId === m.id;
+   859→        return (
+   860→          <div
+   861→            key={m.id}
+   862→            className="glass rounded-2xl border-l-4 p-3"
+   863→            style={{ borderLeftColor: m.read ? "var(--neutral-text-secondary)" : "#2563EB" }}
+   864→          >
+   865→            <button
+   866→              type="button"
+   867→              onClick={() => {
+   868→                setExpandedId(expanded ? null : m.id);
+   869→                if (!m.read) {
+   870→                  api.post(`/api/mail/${m.id}/read`).catch(() => {});
+   871→                }
+   872→              }}
+   873→              className="w-full text-left"
+   874→            >
+   875→              <div className="flex items-center justify-between gap-2">
+   876→                <span className={`text-sm font-bold ${m.read ? "" : "text-[var(--neutral-text)]"}`}>
+   877→                  {m.title}
+   878→                </span>
+   879→                {!m.read && (
+   880→                  <span className="h-2 w-2 shrink-0 rounded-full bg-[#2563EB]" />
+   881→                )}
+   882→              </div>
+   883→              <div className="mt-0.5 text-[10px] text-[var(--neutral-text-secondary)]">
+   884→                {m.sender ? `${t("from")}: ${m.sender.name}` : "System"} ·{" "}
+   885→                {fmtDateTime(m.createdAt, language)}
+   886→              </div>
+   887→            </button>
+   888→            {expanded && (
+   889→              <motion.div
+   890→                initial={{ opacity: 0, height: 0 }}
+   891→                animate={{ opacity: 1, height: "auto" }}
+   892→                className="mt-2 border-t border-black/10 pt-2 text-xs text-[var(--neutral-text)]"
+   893→              >
+   894→                {m.body}
+   895→              </motion.div>
+   896→            )}
+   897→          </div>
+   898→        );
+   899→      })}
+   900→    </div>
+   901→  );
+   902→}
+   903→
+   904→function UpgradeDialog({
+   905→  open,
+   906→  onOpenChange,
+   907→  plan,
+   908→  onSuccess,
+   909→}: {
+   910→  open: boolean;
+   911→  onOpenChange: (o: boolean) => void;
+   912→  plan: "pro" | "max";
+   913→  onSuccess: () => void;
+   914→}) {
+   915→  const t = useT();
+   916→  const price = plan === "max" ? 1000 : 500;
+   917→  return (
+   918→    <Dialog open={open} onOpenChange={onOpenChange}>
+   919→      <DialogContent className="glass-strong max-h-[90vh] overflow-y-auto rounded-3xl tt-scroll">
+   920→        <DialogHeader>
+   921→          <DialogTitle className="flex items-center justify-center gap-2 text-center text-lg font-black" style={{ color: "var(--neutral-text)" }}>
+   922→            <CrownIcon size={18} />
+   923→            {plan === "max" ? t("upgradeToMax") : t("upgradeToPro")}
+   924→          </DialogTitle>
+   925→          <DialogDescription className="text-center text-sm">
+   926→            ৳{price} / {t("month")} · 30 days
+   927→          </DialogDescription>
+   928→        </DialogHeader>
+   929→        <UpgradeForm plan={plan} onSuccess={onSuccess} onClose={() => onOpenChange(false)} />
+   930→      </DialogContent>
+   931→    </Dialog>
+   932→  );
+   933→}
+   934→
+   935→function UpgradeForm({
+   936→  plan,
+   937→  onSuccess,
+   938→  onClose,
+   939→}: {
+   940→  plan: "pro" | "max";
+   941→  onSuccess: () => void;
+   942→  onClose: () => void;
+   943→}) {
+   944→  const t = useT();
+   945→  const { toast } = useToast();
+   946→  const [step, setStep] = useState(1);
+   947→  const [method, setMethod] = useState<"bKash" | "Nagad" | null>(null);
+   948→  const [txId, setTxId] = useState("");
+   949→  const [submitting, setSubmitting] = useState(false);
+   950→  const [settings, setSettings] = useState<Settings | null>(null);
+   951→
+   952→  const price = plan === "max" ? 1000 : 500;
+   953→
+   954→  useEffect(() => {
+   955→    api
+   956→      .get("/api/settings")
+   957→      .then((s: any) => setSettings(s))
+   958→      .catch(() => {});
+   959→  }, []);
+   960→
+   961→  const handleSubmit = async () => {
+   962→    if (!method || !txId.trim()) return;
+   963→    setSubmitting(true);
+   964→    try {
+   965→      await api.post("/api/subscriptions", {
+   966→        plan,
+   967→        method,
+   968→        txId: txId.trim(),
+   969→      });
+   970→      toast({
+   971→        title: t("success"),
+   972→        description: `${plan.toUpperCase()} activated! Enjoy premium features.`,
+   973→      });
+   974→      onSuccess();
+   975→      onClose();
+   976→    } catch (err: any) {
+   977→      toast({
+   978→        title: t("error"),
+   979→        description: err?.message || "Failed",
+   980→        variant: "destructive",
+   981→      });
+   982→    } finally {
+   983→      setSubmitting(false);
+   984→    }
+   985→  };
+   986→
+   987→  const targetNumber =
+   988→    method === "bKash" ? settings?.bkashNumber : settings?.nagadNumber;
+   989→
+   990→  return (
+   991→    <>
+   992→      {/* Stepper */}
+   993→      <div className="mb-4 flex items-center justify-center gap-1.5">
+   994→        {[1, 2, 3].map((s) => (
+   995→          <div
+   996→            key={s}
+   997→            className="h-1.5 rounded-full transition-all"
+   998→            style={{
+   999→              width: s <= step ? 32 : 16,
+  1000→              background: s <= step ? "#2563EB" : "rgba(128,128,128,0.2)",
+  1001→            }}
+  1002→          />
+  1003→        ))}
+  1004→      </div>
+  1005→
+  1006→      {step === 1 && (
+  1007→        <div className="grid grid-cols-2 gap-2">
+  1008→          {(["bKash", "Nagad"] as const).map((m) => (
+  1009→            <button
+  1010→              key={m}
+  1011→              type="button"
+  1012→              onClick={() => {
+  1013→                setMethod(m);
+  1014→                setStep(2);
+  1015→              }}
+  1016→              className="glass flex flex-col items-center gap-2 rounded-2xl border-2 border-transparent p-4"
+  1017→            >
+  1018→              <div
+  1019→                className="flex h-12 w-12 items-center justify-center rounded-full text-white"
+  1020→                style={{ background: m === "bKash" ? "#E2136E" : "#F5A623" }}
+  1021→              >
+  1022→                <span className="text-sm font-black">{m === "bKash" ? "bK" : "N"}</span>
+  1023→              </div>
+  1024→              <span className="text-xs font-bold uppercase">{m}</span>
+  1025→            </button>
+  1026→          ))}
+  1027→        </div>
+  1028→      )}
+  1029→
+  1030→      {step === 2 && (
+  1031→        <div className="space-y-3">
+  1032→          <p className="text-center text-sm font-medium text-[var(--neutral-text)]">
+  1033→            Send ৳{price} via {method} to:
+  1034→          </p>
+  1035→          <div className="glass rounded-2xl p-4 text-center">
+  1036→            <div className="text-xs uppercase text-[var(--neutral-text-secondary)]">
+  1037→              {method} Number
+  1038→            </div>
+  1039→            <div className="my-2 text-xl font-mono font-bold text-[var(--neutral-text)]">
+  1040→              {targetNumber || "—"}
+  1041→            </div>
+  1042→          </div>
+  1043→          <p className="text-center text-[10px] text-[var(--neutral-text-secondary)]">
+  1044→            Copy the Transaction ID from SMS for next step.
+  1045→          </p>
+  1046→        </div>
+  1047→      )}
+  1048→
+  1049→      {step === 3 && (
+  1050→        <div className="space-y-3">
+  1051→          <p className="text-center text-sm font-medium text-[var(--neutral-text)]">
+  1052→            {t("depositFlow.step4")}
+  1053→          </p>
+  1054→          <Input
+  1055→            type="text"
+  1056→            value={txId}
+  1057→            onChange={(e) => setTxId(e.target.value)}
+  1058→            placeholder="9XKQ12345AB"
+  1059→            className="h-12 rounded-xl font-mono text-base"
+  1060→            autoFocus
+  1061→          />
+  1062→          <div className="glass rounded-xl p-3 text-xs text-[var(--neutral-text-secondary)]">
+  1063→            Plan: <span className="font-bold text-[var(--neutral-text)]">{plan.toUpperCase()}</span>
+  1064→            <span> · Amount: <span className="font-bold text-[var(--neutral-text)]">৳{price}</span></span>
+  1065→          </div>
+  1066→          <SlideToVerify onComplete={handleSubmit} disabled={submitting} />
+  1067→          {submitting && (
+  1068→            <p className="text-center text-xs text-[var(--neutral-text-secondary)]">
+  1069→              <RefreshIcon size={12} className="mr-1 inline animate-spin" />
+  1070→              {t("depositFlow.processing")}
+  1071→            </p>
+  1072→          )}
+  1073→        </div>
+  1074→      )}
+  1075→
+  1076→      {step < 3 && step > 1 && (
+  1077→        <div className="mt-4 flex gap-2">
+  1078→          <Button
+  1079→            variant="outline"
+  1080→            className="flex-1 rounded-xl"
+  1081→            onClick={() => setStep((s) => s - 1)}
+  1082→          >
+  1083→            {t("back")}
+  1084→          </Button>
+  1085→          <Button
+  1086→            className="btn-glow flex-1 rounded-xl text-white"
+  1087→            style={{ background: "#2563EB" }}
+  1088→            onClick={() => setStep((s) => s + 1)}
+  1089→          >
+  1090→            {t("next")}
+  1091→            <ArrowRightIcon size={14} />
+  1092→          </Button>
+  1093→        </div>
+  1094→      )}
+  1095→    </>
+  1096→  );
+  1097→}
+  1098→

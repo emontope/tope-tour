@@ -11,28 +11,31 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  ttid         String   @unique // Tope Tour ID e.g. TT-ABC123
-  name         String
-  username     String   @unique
-  email        String   @unique
-  passwordHash String
-  phone        String?
-  balance      Int      @default(0)
-  proStatus    String   @default("free") // free | pro | max
-  proExpiry    DateTime?
-  language     String   @default("en") // en | bn
-  theme        String   @default("default")
-  darkMode     Boolean  @default(false)
-  avatarUrl    String?
-  joinedDate   DateTime @default(now())
-  banned       Boolean  @default(false)
-  banReason    String?
-  role         String   @default("player") // player | moderator | admin | superadmin
-  totalMatches Int      @default(0)
-  totalScore   Int      @default(0)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id              String   @id @default(cuid())
+  ttid            String   @unique // Tope Tour ID e.g. TT-ABC123
+  name            String
+  username        String   @unique
+  email           String   @unique
+  passwordHash    String
+  phone           String?
+  balance         Int      @default(0)
+  proStatus       String   @default("free") // free | pro | max
+  proExpiry       DateTime?
+  language        String   @default("en") // en | bn
+  theme           String   @default("default")
+  darkMode        Boolean  @default(false)
+  avatarUrl       String?
+  joinedDate      DateTime @default(now())
+  banned          Boolean  @default(false)
+  banReason       String?
+  role            String   @default("player") // player | moderator | admin | superadmin
+  totalMatches    Int      @default(0)
+  totalScore      Int      @default(0)
+  // Referral system
+  referralCode    String   @unique // each user gets a unique referral code
+  referredByCode  String?  // referral code of the user who referred them
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   transactions      Transaction[]
   registrations     Registration[]
@@ -41,6 +44,8 @@ model User {
   redeemUsages      RedeemUsage[]
   subscriptions     Subscription[]
   adminLogs         AdminLog[]   @relation("AdminActor")
+  referralsMade     Referral[]   @relation("Referrer")
+  referralEntry     Referral?    @relation("ReferredUser")
 }
 
 model Tournament {
@@ -70,10 +75,12 @@ model Registration {
   id            String   @id @default(cuid())
   userId        String
   tournamentId  String
-  result        String?  // completed | eliminated | won | null (in progress)
+  result        String?  // pending | completed | eliminated | won | null
   prizeWon      Int      @default(0)
   kills         Int      @default(0)
-  position      Int?
+  position      Int?     // placement (1 = first, 2 = second, etc.)
+  points        Int      @default(0) // computed points from kills + placement
+  resultEntered Boolean  @default(false) // admin has entered match result
   createdAt     DateTime @default(now())
 
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -195,4 +202,18 @@ model AdminLog {
   createdAt  DateTime @default(now())
 
   admin User @relation("AdminActor", fields: [adminId], references: [id], onDelete: Cascade)
+}
+
+model Referral {
+  id              String   @id @default(cuid())
+  referrerId      String   // user who shared their code
+  referredUserId  String   // user who used the code
+  referralCode    String   // snapshot of the code used
+  rewardGiven     Boolean  @default(false) // placeholder for reward logic
+  createdAt       DateTime @default(now())
+
+  referrer     User  @relation("Referrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  referredUser User  @relation("ReferredUser", fields: [referredUserId], references: [id], onDelete: Cascade)
+
+  @@unique([referredUserId]) // each user can only be referred once
 }

@@ -1,21 +1,42 @@
-// Tope Tour — server-side helpers
+// Tope Tour — server-side helpers (production: JWT + bcrypt)
 
 import { db } from "./db";
 import type { SafeUser, Settings } from "./types";
 import crypto from "crypto";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 
-// Simple password hashing (NOT for production — demo only)
+// ====== JWT CONFIG ======
+const JWT_SECRET =
+  process.env.JWT_SECRET || "tope-tour-jwt-secret-change-in-production-2024";
+const JWT_EXPIRES_IN = "30d"; // token valid for 30 days
+
+// ====== PASSWORD HASHING (bcrypt) ======
 export function hashPassword(password: string): string {
-  return crypto
-    .createHash("sha256")
-    .update(password + "::tope-tour-salt")
-    .digest("hex");
+  return bcrypt.hashSync(password, 10);
 }
 
 export function verifyPassword(password: string, hash: string): boolean {
-  return hashPassword(password) === hash;
+  // Detect legacy SHA-256 hashes (64 hex chars) and migrate to bcrypt
+  if (hash.length === 64 && /^[a-f0-9]{64}$/.test(hash)) {
+    const legacyHash = crypto
+      .createHash("sha256")
+      .update(password + "::tope-tour-salt")
+      .digest("hex");
+    if (legacyHash === hash) {
+      return true; // password correct — caller should re-hash with bcrypt
+    }
+    return false;
+  }
+  return bcrypt.compareSync(password, hash);
 }
 
+// Check if a hash needs migration from SHA-256 to bcrypt
+export function needsRehash(hash: string): boolean {
+  return hash.length === 64 && /^[a-f0-9]{64}$/.test(hash);
+}
+
+// ====== ID GENERATORS ======
 // Generate Tope Tour ID: TT-XXXXXX
 export function generateTTID(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -26,7 +47,17 @@ export function generateTTID(): string {
   return id;
 }
 
-// Sanitize user for client
+// Generate unique referral code: REF-XXXXXXXX
+export function generateReferralCode(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "REF-";
+  for (let i = 0; i < 6; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
+}
+
+// ====== USER SERIALIZATION ======
 export function toSafeUser(u: any): SafeUser {
   return {
     id: u.id,
@@ -48,32 +79,35 @@ export function toSafeUser(u: any): SafeUser {
     role: u.role,
     totalMatches: u.totalMatches,
     totalScore: u.totalScore,
+    referralCode: u.referralCode,
+    referredByCode: u.referredByCode,
   };
 }
 
-// Generate a session token (demo — not secure)
-export function generateToken(): string {
-  return crypto.randomBytes(32).toString("hex");
-}
-
-// Session store (in-memory, demo only)
-const sessions = new Map<string, string>(); // token -> userId
-
+// ====== JWT SESSION MANAGEMENT (stateless — no in-memory storage) ======
 export function createSession(userId: string): string {
-  const token = generateToken();
-  sessions.set(token, userId);
-  return token;
+  return jwt.sign({ userId }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
 }
 
-export function destroySession(token: string): void {
-  sessions.delete(token);
+// Stateless logout — client simply discards the token.
+// (For token revocation, add a blocklist model in the future.)
+export function destroySession(_token: string): void {
+  // no-op: JWT is stateless. Client removes token from storage.
 }
 
-export async function getUserFromRequest(req: Request): Promise<SafeUser | null> {
-  const auth = req.headers.get("authorization");
-  if (!auth) return null;
-  const token = auth.startsWith("Bearer ") ? auth.slice(7) : auth;
-  const userId = sessions.get(token);
+export function verifyToken(token: string): { userId: string } | null {
+  try {
+    const payload = jwt.verify(token, JWT_SECRET) as { userId: string };
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+export async function getUserFromRequest(
+  req: Request
+): Promise<SafeUser | null> {
+  const userId = getUserIdFromRequest(req);
   if (!userId) return null;
   const user = await db.user.findUnique({ where: { id: userId } });
   if (!user || user.banned) return null;
@@ -83,14 +117,20 @@ export async function getUserFromRequest(req: Request): Promise<SafeUser | null>
 export async function getRawUserFromRequest(
   req: Request
 ): Promise<any | null> {
-  const auth = req.headers.get("authorization");
-  if (!auth) return null;
-  const token = auth.startsWith("Bearer ") ? auth.slice(7) : auth;
-  const userId = sessions.get(token);
+  const userId = getUserIdFromRequest(req);
   if (!userId) return null;
   const user = await db.user.findUnique({ where: { id: userId } });
   if (!user) return null;
   return user;
+}
+
+function getUserIdFromRequest(req: Request): string | null {
+  const auth = req.headers.get("authorization");
+  if (!auth) return null;
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : auth;
+  const payload = verifyToken(token);
+  if (!payload) return null;
+  return payload.userId;
 }
 
 export async function requireAdmin(req: Request): Promise<any | null> {
@@ -106,7 +146,42 @@ export async function requireSuperadmin(req: Request): Promise<any | null> {
   return user;
 }
 
-// Standard JSON response helper
+// ====== RATE LIMITING (simple in-memory per-IP) ======
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+
+/**
+ * Check rate limit for a given key (usually IP + action).
+ * Returns true if allowed, false if rate limited.
+ * @param key e.g. "login:1.2.3.4"
+ * @param maxRequests max requests in window
+ * @param windowMs window in milliseconds
+ */
+export function rateLimit(
+  key: string,
+  maxRequests: number,
+  windowMs: number
+): boolean {
+  const now = Date.now();
+  const entry = rateLimitMap.get(key);
+  if (!entry || entry.resetAt < now) {
+    rateLimitMap.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (entry.count >= maxRequests) return false;
+  entry.count++;
+  return true;
+}
+
+// Get client IP from request (handles proxies)
+export function getClientIP(req: Request): string {
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0].trim();
+  const realIP = req.headers.get("x-real-ip");
+  if (realIP) return realIP;
+  return "unknown";
+}
+
+// ====== JSON RESPONSE HELPERS ======
 export function json(data: any, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -118,7 +193,7 @@ export function errorResponse(message: string, status = 400) {
   return json({ error: message }, status);
 }
 
-// Get settings (cached read from DB)
+// ====== SETTINGS (cached) ======
 let _settingsCache: Settings | null = null;
 export async function getSettings(): Promise<Settings> {
   if (_settingsCache) return _settingsCache;
@@ -155,7 +230,7 @@ export async function saveSetting(id: string, value: string) {
   invalidateSettingsCache();
 }
 
-// Log admin action
+// ====== ADMIN LOGGING ======
 export async function logAdminAction(
   admin: any,
   action: string,
@@ -175,7 +250,24 @@ export async function logAdminAction(
   });
 }
 
-// Exchange rate ৳ → $ (demo)
+// ====== REALTIME EMITTER (calls Socket.io mini-service) ======
+// The Socket.io server runs as a separate mini-service on port 3001.
+// API routes call this to broadcast events to all connected clients.
+const REALTIME_URL = "http://localhost:3001/emit";
+
+export async function emitSocketEvent(event: string, data: any): Promise<void> {
+  try {
+    await fetch(REALTIME_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event, data }),
+    });
+  } catch {
+    // non-blocking: if realtime service is down, app still works
+  }
+}
+
+// ====== CURRENCY ======
 export const USD_RATE = 80; // ৳80 = $1
 
 export function takaToUSD(taka: number): number {

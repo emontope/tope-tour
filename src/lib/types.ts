@@ -37,6 +37,8 @@ export interface SafeUser {
   role: Role;
   totalMatches: number;
   totalScore: number;
+  referralCode: string;
+  referredByCode: string | null;
 }
 
 export interface Tournament {

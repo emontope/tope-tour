@@ -22,6 +22,7 @@ import {
 import AdminSidebar from "./AdminSidebar";
 import AdminDashboard from "./AdminDashboard";
 import AdminTournaments from "./AdminTournaments";
+import AdminMatchResults from "./AdminMatchResults";
 import AdminTransactions from "./AdminTransactions";
 import AdminUsers from "./AdminUsers";
 import AdminMail from "./AdminMail";
@@ -152,6 +153,8 @@ function renderSection(tab: string, _quickJump: (tab: string) => void) {
       return <AdminDashboard />;
     case "tournaments":
       return <AdminTournaments />;
+    case "matchResults":
+      return <AdminMatchResults />;
     case "transactions":
       return <AdminTransactions />;
     case "users":
