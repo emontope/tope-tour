@@ -1,0 +1,165 @@
+// Transactions — list & create
+import { db } from "@/lib/db";
+import {
+  getUserFromRequest,
+  requireAdmin,
+  json,
+  errorResponse,
+  getSettings,
+} from "@/lib/server-utils";
+
+function serializeTx(t: any) {
+  return {
+    id: t.id,
+    userId: t.userId,
+    type: t.type,
+    method: t.method,
+    amount: t.amount,
+    txId: t.txId,
+    withdrawNumber: t.withdrawNumber,
+    status: t.status,
+    reason: t.reason,
+    promoCode: t.promoCode,
+    promoBonus: t.promoBonus,
+    approvedBy: t.approvedBy,
+    approvedAt: t.approvedAt ? t.approvedAt.toISOString() : null,
+    createdAt: t.createdAt.toISOString(),
+    user: t.user
+      ? {
+          name: t.user.name,
+          username: t.user.username,
+          ttid: t.user.ttid,
+        }
+      : undefined,
+  };
+}
+
+export async function GET(req: Request) {
+  try {
+    const user = await getUserFromRequest(req);
+    if (!user) return errorResponse("Authentication required", 401);
+
+    const admin = await requireAdmin(req);
+    const url = new URL(req.url);
+    const status = url.searchParams.get("status");
+    const type = url.searchParams.get("type");
+
+    const where: any = {};
+    if (status) where.status = status;
+    if (type) where.type = type;
+    if (!admin) where.userId = user.id;
+
+    const txs = await db.transaction.findMany({
+      where,
+      include: admin
+        ? {
+            user: {
+              select: { name: true, username: true, ttid: true },
+            },
+          }
+        : undefined,
+      orderBy: { createdAt: "desc" },
+    });
+
+    return json({ transactions: txs.map(serializeTx) });
+  } catch (e: any) {
+    return errorResponse(e?.message || "Failed", 500);
+  }
+}
+
+export async function POST(req: Request) {
+  try {
+    const user = await getUserFromRequest(req);
+    if (!user) return errorResponse("Authentication required", 401);
+
+    const body = await req.json();
+    const { type, method, amount, txId, withdrawNumber, promoCode } =
+      body || {};
+
+    if (!type || (type !== "deposit" && type !== "withdraw")) {
+      return errorResponse("Type must be deposit or withdraw", 400);
+    }
+    const amt = Number(amount);
+    if (!amt || amt <= 0) {
+      return errorResponse("Invalid amount", 400);
+    }
+    if (method && !["bKash", "Nagad"].includes(method)) {
+      return errorResponse("Method must be bKash or Nagad", 400);
+    }
+
+    const settings = await getSettings();
+
+    if (type === "deposit") {
+      if (amt < settings.minDeposit) {
+        return errorResponse(
+          `Minimum deposit is ৳${settings.minDeposit}`,
+          400
+        );
+      }
+      if (!txId) {
+        return errorResponse("Transaction ID (txId) is required for deposit", 400);
+      }
+    } else {
+      if (amt < settings.minWithdraw) {
+        return errorResponse(
+          `Minimum withdrawal is ৳${settings.minWithdraw}`,
+          400
+        );
+      }
+      if (!withdrawNumber) {
+        return errorResponse(
+          "Withdraw number is required for withdrawal",
+          400
+        );
+      }
+      // Check balance for withdrawal (will be deducted on approval)
+      const fresh = await db.user.findUnique({ where: { id: user.id } });
+      if (!fresh || fresh.balance < amt) {
+        return errorResponse("Insufficient balance", 400);
+      }
+    }
+
+    // Validate promo code (for deposit only)
+    let promoBonus = 0;
+    let promoCodeStored: string | null = null;
+    if (type === "deposit" && promoCode) {
+      const pc = await db.promoCode.findUnique({
+        where: { code: String(promoCode).trim() },
+      });
+      if (pc) {
+        const now = new Date();
+        const valid =
+          pc.active &&
+          pc.validFrom <= now &&
+          pc.validTo >= now &&
+          (pc.usageLimit === 0 || pc.usedCount < pc.usageLimit);
+        if (valid) {
+          promoCodeStored = pc.code;
+          promoBonus =
+            pc.discountType === "percentage"
+              ? Math.round((amt * pc.amount) / 100)
+              : pc.amount;
+        }
+      }
+    }
+
+    const tx = await db.transaction.create({
+      data: {
+        userId: user.id,
+        type,
+        method: method || null,
+        amount: amt,
+        txId: type === "deposit" ? String(txId) : null,
+        withdrawNumber:
+          type === "withdraw" ? String(withdrawNumber) : null,
+        status: "pending",
+        promoCode: promoCodeStored,
+        promoBonus,
+      },
+    });
+
+    return json({ transaction: serializeTx(tx) }, 201);
+  } catch (e: any) {
+    return errorResponse(e?.message || "Failed", 500);
+  }
+}

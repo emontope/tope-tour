@@ -1,0 +1,1908 @@
+# 🏆 TOPE TOUR — ULTIMATE PRD v2.0
+### Complete Android App | Player + Admin Panel | Themes + Subscription System
+**Version:** 2.0 | **Stack:** OpenCode (DeepSeek v4 + MiMo) | **Tech:** React/Next.js → APK
+
+---
+
+## 📋 TABLE OF CONTENTS
+1. Project Overview
+2. Design System (Complete)
+3. Player App (All Screens)
+4. Admin Panel (All Features)
+5. Theme System (6 Themes)
+6. Subscription System
+7. Demo Data Structure
+8. Firebase Integration
+9. Code Architecture
+10. Implementation Roadmap
+
+---
+
+## 1️⃣ PROJECT OVERVIEW
+
+**App Name:** Tope Tour
+**Target:** Free Fire Tournament Platform (Bangladesh)
+**Languages:** বাংলা + English
+**Deployment:** Web → WebIntoApp → APK
+
+**Key Stats:**
+- 1 Player App + 1 Admin Panel (same APK, role-based routing)
+- 6 Premium Themes (1 default, 2 free, 3 paid)
+- 2 Subscription Plans (Pro/Max)
+- 55+ Admin Tools
+- Mail System, Redeem Codes, Promo Codes
+- Demo Mode (all features testable before Firebase)
+
+---
+
+## 2️⃣ DESIGN SYSTEM (COMPLETE)
+
+### 2.1 Color Palette
+
+| Purpose | Color | Hex | Usage |
+|---------|-------|-----|-------|
+| Primary Background | White | #F5F5F5 | App background |
+| Surface/Cards | White | #FFFFFF | Cards, dialogs |
+| Ash | Ash Gray | #B0B0B0 | Borders, inactive |
+| Mist | Mist Gray | #D9D9D9 | Dividers, skeleton |
+| Dark Text | Dark | #1A1A1A | Primary text |
+| Subtext | Gray | #6C6C6C | Labels, hints |
+| Accent Red | Deep Red | #962424 | Buttons, highlights |
+| Accent Gray | Mid Gray | #7D7D7D | Secondary icons |
+| Navy | Dark Navy | #0B0D55 | Headers, sections |
+| Blue | Royal Blue | #00518E | Links, active states |
+
+### 2.2 Typography
+- **Font:** Inter (Google Fonts)
+- **Display:** Bold 28-32px
+- **Body:** Medium 16px
+- **Caption:** Regular 12-14px
+- **Button:** Medium 16px, 14px radius
+
+### 2.3 Apple Liquid Glass Effect (ALL CARDS)
+
+```css
+Properties:
+- Background: rgba(255, 255, 255, 0.55)
+- Backdrop-filter: blur(20px)
+- Border: 1px solid rgba(255, 255, 255, 0.8)
+- Border-radius: 20px
+- Box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1)
+- Applies to: Match cards, stat cards, wallet card, buttons, dialogs, ALL UI elements
+```
+
+### 2.4 Custom Icons (NO EMOJIS)
+
+Bottom Navigation Icons (custom SVG, NOT emoji):
+```
+Home → Gamepad controller outline
+Wallet → Premium card outline  
+Leaderboard → Trophy (centered, elevated)
+History → Clipboard with lines
+Profile → Person silhouette
+```
+
+**Create these as:**
+- SVG vector paths (simple, 24x24px)
+- Inactive: #B0B0B0 (Ash)
+- Active: #0B0D55 (Navy)
+- Hover: Scale 1.1 + glow
+
+### 2.5 Animations (8 Total)
+
+| Animation | Trigger | Duration | Effect |
+|-----------|---------|----------|--------|
+| **Logo Spin-In** | App load | 0.8s | Rotate 180° |
+| **Card Slide-Up** | Login page open | 0.6s | TranslateY +300px → 0 |
+| **Wrong Pass Shake** | Invalid login | 0.4s | TranslateX ±10px oscillate |
+| **Stats Stagger** | Home load | 2s | 4 cards, 150ms delay each |
+| **Hover Lift** | Card hover | 0.3s | Elevation +4dp |
+| **Button Scale+Glow** | Button press | 0.2s | Scale 1.0 → 1.05 + white glow |
+| **Page Transition** | Swipe/tab click | 0.4s | Slide horizontal smooth |
+| **Skeleton Shimmer** | Data loading | 1.5s | Gray wave animation |
+
+---
+
+## 3️⃣ PLAYER APP (ALL SCREENS)
+
+### 3.1 SPLASH SCREEN
+- App logo with Logo Spin-In animation (180° rotation)
+- Duration: 1.5 seconds
+- Background: #F5F5F5 fade to white
+- Firebase/Demo check → route to Login or Home
+
+### 3.2 LOGIN PAGE
+
+**Design Reference:**
+- Large "SIGN IN" title (top-left, 32px bold)
+- Decorative circle shapes in corners (#D9D9D9)
+- Clean white background
+- Card Slide-Up animation on page open
+
+**Form Fields:**
+```
+1. Username/Email input
+   - Icon: @ symbol (custom)
+   - Placeholder: "username or email"
+   - Glass card container
+   
+2. Password input
+   - Icon: 🔒 (custom lock icon)
+   - Placeholder: "password"
+   - Glass card container
+   
+3. Primary button (full-width)
+   - Text: "SIGN IN"
+   - Background: Navy #0B0D55
+   - Hover: Scale+Glow animation
+   - On click: Validate → Firebase/Demo auth
+
+4. "Forgot Password?" link (below button)
+   - Color: Blue #00518E
+   - Optional (can be static for MVP)
+
+5. Toggle: "Don't have account?" → REGISTER tab
+```
+
+**Interactions:**
+- Wrong password → Card Shake animation + red error toast
+- Loading → Skeleton shimmer on button
+- Success → Route to Home
+
+**Demo Data (Pre-filled for testing):**
+```
+Player 1:
+- Email: player@demo.com
+- Password: demo123
+- Username: demouser
+- Balance: ৳5,250
+- Role: player
+- Pro status: Max (for testing Pro features)
+
+Player 2:
+- Email: player2@demo.com
+- Password: demo123
+- Username: player2
+- Balance: ৳1,500
+- Role: player
+- Pro status: Free (for testing free features)
+```
+
+### 3.3 REGISTER PAGE
+
+**Similar to Login but:**
+- "SIGN UP" title
+- Additional fields:
+  - Full Name
+  - Username (auto-generate TTID after register)
+  - Email
+  - Password
+  - Confirm Password
+  - Phone number (optional)
+
+**On Register:**
+- Create user in Firestore /users/{uid}
+- Auto-assign TTID (Tope Tour ID = formatted UID)
+- Default: role="player", balance=0, pro_status="free"
+- Redirect to Home
+
+---
+
+### 3.4 HOME PAGE
+
+**Layout (Top to Bottom):**
+
+```
+┌─────────────────────────────────┐
+│  [TOP BANNER — Announcement]    │ ← Admin customizable
+│  Image slider, auto-scroll      │
+│                   [৳1,250]      │ ← Balance mini-card (top-right)
+│                    WALLET       │   Click → go to Wallet
+├─────────────────────────────────┤
+│  Match Type Tabs:               │
+│  [BR] [CS] [LW] [1v1]          │ ← Scrollable, highlighted active
+├─────────────────────────────────┤
+│  ┌─────────────────────────────┐ │
+│  │ 🗺 Bermuda                   │ │ ← Match Card (Liquid Glass)
+│  │ 📅 Jun 20, 2026 • 3:00 PM   │ │
+│  │ 🏆 Prize: ৳10,000            │ │
+│  │ 💰 Entry: ৳500              │ │
+│  │ 👥 Slots: 25/50 [JOIN]      │ │
+│  └─────────────────────────────┘ │
+│  (more cards scroll down)         │
+│                                  │
+│  [LOAD MORE] button              │
+└─────────────────────────────────┘
+```
+
+**Components:**
+
+**Top Banner:**
+- Admin-uploaded images
+- Auto-scroll every 5 seconds
+- Tap to dismiss or navigate
+- Demo: Show 2-3 sample banners
+
+**Balance Mini-Card (Top-Right):**
+- Shows current balance (৳/$ toggle)
+- Tap → Navigate to Wallet page
+- Styled as small glass card
+
+**Match Type Tabs:**
+- BR (Battle Royale)
+- CS (Clash Squad)
+- LW (Lone Wolf)
+- 1v1
+- Active tab highlighted with Navy color + underline
+- Switch instantly on tap
+
+**Match Cards:**
+- Liquid Glass effect
+- Content: Map, Date/Time, Prize Pool, Entry Fee, Join Button, Slots
+- All fields **admin-customizable** from Admin Panel
+- On Join → Bottom sheet (confirm entry fee deduction)
+- Animation: Stats Stagger on page load
+
+**Demo Matches (for testing):**
+```
+Match 1:
+- Map: Bermuda
+- Date: Jun 20, 2026
+- Time: 3:00 PM
+- Prize: ৳10,000
+- Entry: ৳500
+- Slots: 25/50
+- Status: Active
+
+Match 2:
+- Map: Purgatory
+- Date: Jun 21, 2026
+- Time: 7:00 PM
+- Prize: ৳5,000
+- Entry: ৳300
+- Slots: 10/30
+- Status: Active
+(Add 3-4 more demo matches)
+```
+
+---
+
+### 3.5 WALLET PAGE
+
+**Layout:**
+
+```
+┌──────────────────────────────────┐
+│   ╔════════════════════════╗     │
+│   ║ John Doe              ║     │ ← Premium Card
+│   ║ @johndoe              ║     │
+│   ║ ৳ 5,250    🔄    $65  ║     │ ← ৳↔$ toggle
+│   ║                       ║     │
+│   ║    TOPE TOUR          ║     │ ← Bottom branding
+│   ╚════════════════════════╝     │
+│                                  │
+│  [DEPOSIT]  [WITHDRAW]           │ ← Glass buttons
+│                                  │
+│  📊 Recent Transactions:         │
+│  Jun 20 • Deposit • ৳1,000 • ✅  │
+│  Jun 19 • Withdraw • ৳500 • ✅   │
+│  (show last 5 transactions)      │
+└──────────────────────────────────┘
+```
+
+**Premium Card:**
+- Visa/Amex style layout
+- Card holder name (from profile)
+- Username display
+- **Balance display** with ৳↔$ toggle (🔄 icon)
+- "TOPE TOUR" branding at bottom (where bank name would be)
+- Liquid Glass + glossy finish
+
+**Deposit Button:**
+- Tap → Open BottomSheetDialogFragment
+- **Flow:**
+  1. **Step 1 — Method Selection:**
+     - Two cards: bKash | Nagad
+     - Select one
+  
+  2. **Step 2 — Number Display:**
+     - Show selected method's number (from Admin Settings)
+     - "Copy last 4 digits" button
+     - Click → Copy to clipboard + toast confirmation
+  
+  3. **Step 3 — Amount Input:**
+     - Input field: "Enter amount"
+     - Min: ৳20 (show error if less)
+     - Validate on input
+  
+  4. **Step 4 — Transaction ID Paste:**
+     - Input field: "Paste Transaction ID from SMS"
+     - Required field
+  
+  5. **Step 5 — Slide to Verify:**
+     - Custom SlideToVerifyView
+     - User drags thumb right
+     - On 90%+ progress: Checkmark appears
+     - On complete: Fire callback
+  
+  6. **On Successful Slide:**
+     - Show loading toast "Processing..."
+     - Write to /transactions collection:
+       ```
+       {
+         userId: current_user_id,
+         type: "deposit",
+         method: "bKash" | "Nagad",
+         amount: 1000,
+         txId: "ABC123XYZ",
+         status: "pending",
+         createdAt: timestamp,
+         approvedBy: null,
+         approvedAt: null
+       }
+       ```
+     - Show success toast: "Deposit request submitted! Pending approval."
+     - Close bottom sheet
+
+**Withdraw Button:**
+- Similar to Deposit but:
+  - Step 3: Enter withdraw amount (Min: ৳50)
+  - Step 3b: Enter phone number to receive withdrawal
+  - Same slide-verify confirmation
+  - Write to /transactions with type="withdraw"
+
+**Recent Transactions Section:**
+- Show last 5 transactions (deposit + withdraw)
+- Format: Date | Type | Amount | Status (✅/⏳/❌)
+- Tap to expand details (optional)
+
+**Demo Data (pre-loaded):**
+```
+Transaction 1:
+- Type: Deposit
+- Amount: ৳1,000
+- Method: bKash
+- Status: Approved
+- Date: Jun 20, 2026
+
+Transaction 2:
+- Type: Withdraw
+- Amount: ৳500
+- Method: Nagad
+- Status: Approved
+- Date: Jun 19, 2026
+
+(Add 3-4 more demo transactions)
+```
+
+---
+
+### 3.6 LEADERBOARD PAGE
+
+**Design Reference:** (From screenshot provided)
+
+**Layout:**
+
+```
+┌──────────────────────────────────┐
+│      🏆 LEADERBOARD 🏆           │
+│                                  │
+│  ┌─────┐  ┌─────┐  ┌─────┐     │
+│  │ [2] │  │ [1] │  │ [3] │     │ ← Podium (1st center elevated)
+│  │ 👤  │  │ 👤  │  │ 👤  │     │
+│  │  45 │  │  60 │  │  40 │     │ ← Scores/badges
+│  │user │  │user │  │user │     │
+│  └─────┘  └─────┘  └─────┘     │
+├──────────────────────────────────┤
+│ 4. 👤 @user4         3,456 pts  │ ← Ranked list (4th+)
+│ 5. 👤 @user5         3,200 pts  │
+│ 6. 👤 @user6         2,890 pts  │
+│ 7. 👤 @user7         2,450 pts  │
+│ (scroll down for more)           │
+└──────────────────────────────────┘
+```
+
+**Components:**
+
+**Podium (Top 3):**
+- 1st (center): Elevated position, larger avatar circle
+- 2nd (left): Regular position
+- 3rd (right): Regular position
+- Each shows: Avatar + Username + Score/Badge
+- Liquid Glass card styling
+- Animation: Entries slide-in when page loads
+
+**Ranked List (4th+):**
+- Rows with: Rank # | Avatar | Username | Score
+- Liquid Glass card per row
+- Tap to view user profile (optional)
+- Infinite scroll or "Load More" button
+
+**Demo Data (pre-loaded):**
+```
+1st: @maxplayer - 5,600 pts (Max subscriber)
+2nd: @proplayer - 5,200 pts (Pro subscriber)
+3rd: @freeplayer - 4,800 pts (Free)
+4th: @user4 - 4,200 pts
+5th: @user5 - 3,800 pts
+... (10+ more demo users)
+```
+
+---
+
+### 3.7 HISTORY PAGE
+
+**Layout:**
+
+```
+┌──────────────────────────────────┐
+│  📋 HISTORY                      │
+├──────────────────────────────────┤
+│  MATCH HISTORY                   │
+│  ┌──────────────────────────┐   │
+│  │ Bermuda BR • Jun 20      │   │
+│  │ Status: Completed ✅      │   │
+│  │ Prize Won: ৳5,000        │   │
+│  └──────────────────────────┘   │
+│  ┌──────────────────────────┐   │
+│  │ Purgatory CS • Jun 19    │   │
+│  │ Status: Completed ✅      │   │
+│  │ Prize Won: ৳2,000        │   │
+│  └──────────────────────────┘   │
+│                                  │
+├──────────────────────────────────┤
+│  TXD HISTORY (Transactions)      │
+│  ┌──────────────────────────┐   │
+│  │ Jun 20 • Deposit ৳1,000  │   │
+│  │ Status: ✅ Approved      │   │
+│  └──────────────────────────┘   │
+│  ┌──────────────────────────┐   │
+│  │ Jun 19 • Withdraw ৳500   │   │
+│  │ Status: ✅ Approved      │   │
+│  └──────────────────────────┘   │
+│  (scroll for more)               │
+└──────────────────────────────────┘
+```
+
+**Match History Section:**
+- Shows all tournaments user joined
+- Card: Tournament name + Mode + Date + Result (if completed) + Prize
+- Liquid Glass styling
+- Tap to view match details (optional)
+
+**TXD History Card:**
+- All financial transactions (deposits/withdrawals)
+- Each row: Date | Type | Amount | Status
+- Status color-coded:
+  - ✅ Approved: Green
+  - ⏳ Pending: Amber
+  - ❌ Rejected: Red
+- Liquid Glass cards
+
+**Demo Data:**
+```
+Match History:
+- Bermuda BR (Jun 20) - Completed, Prize: ৳5,000
+- Purgatory CS (Jun 19) - Completed, Prize: ৳2,000
+- Bermuda BR (Jun 18) - Eliminated, Prize: ৳0
+
+TXD History:
+- Jun 20: Deposit ৳1,000 (Approved)
+- Jun 19: Withdraw ৳500 (Approved)
+- Jun 18: Deposit ৳2,000 (Approved)
+```
+
+---
+
+### 3.8 PROFILE PAGE
+
+**Layout:**
+
+```
+┌──────────────────────────────────┐
+│           [👤 Logo]              │ ← User avatar
+│        John Doe                  │ ← Full name
+│        TTID: TT-ABC123DEF        │ ← Tope Tour ID (auto-assigned)
+│        @johndoe                  │ ← Username
+├──────────────────────────────────┤
+│  🎟️  Redeem Code                 │ ← Button/input
+│  
+│  🌙  Dark Mode      [Toggle]     │ ← Switch theme
+│                                  │
+│  🌍  Language                    │ ← Dropdown
+│       [বাংলা 🇧🇩] [English 🇺🇸]    │
+│                                  │
+│  ☁️  Help/Support                │ ← Opens Telegram
+│                                  │
+│  🚪  Logout                      │ ← Sign out
+└──────────────────────────────────┘
+```
+
+**Components:**
+
+**Avatar:**
+- User's profile picture or default logo
+- Optional: Tap to upload/change
+
+**Name, TTID, Username:**
+- Display only (read-only)
+- TTID = auto-generated on register (formatted UID, e.g., TT-ABC123)
+
+**Redeem Code Section:**
+- Input field: "Enter code"
+- Button: "Apply"
+- On Apply:
+  - Validate code in /redeem_codes collection
+  - If valid: Add reward to balance + show success toast
+  - If invalid: Show error toast
+  - If already used: Show "Code already used"
+  - If expired: Show "Code expired"
+
+**Dark/Light Mode Toggle:**
+- Switch button
+- On toggle: Save to localStorage, apply app-wide
+- Default: Light mode
+- Affects all screens
+
+**Language Selector:**
+- Two buttons: বাংলা 🇧🇩 | English 🇺🇸
+- With flag icons
+- On select: Translate entire app + save preference
+- Default: Device language (fall back to English)
+
+**Help/Support Button:**
+- Cloud icon ☁️
+- On click: Open Telegram DM link
+- Link: `https://t.me/[admin_username]`
+- For demo: Use a test Telegram handle
+
+**Logout Button:**
+- Red danger color (#962424)
+- On click: Clear localStorage, Firebase signOut, redirect to Login
+
+**Demo Profile Data:**
+```
+Player 1 (Pro):
+- Name: John Doe
+- TTID: TT-ABC123DEF
+- Username: @johndoe
+- Matches: 5
+- Balance: ৳5,250
+- Pro Status: Max (see badge)
+
+Player 2 (Free):
+- Name: Jane Smith
+- TTID: TT-XYZ789GHI
+- Username: @janesmith
+- Matches: 2
+- Balance: ৳1,500
+- Pro Status: Free
+```
+
+---
+
+### 3.9 BOTTOM NAVIGATION
+
+**Design:**
+- 5 tabs (fixed at bottom)
+- Custom SVG icons (NOT emojis)
+- Active tab: Navy #0B0D55 + underline
+- Inactive: Ash #B0B0B0
+- Smooth transitions
+
+**Tabs (L→R):**
+1. Home (gamepad icon)
+2. Wallet (card icon)
+3. **Leaderboard (trophy icon, CENTER, elevated)**
+4. History (clipboard icon)
+5. Profile (person icon)
+
+**Navigation:**
+- ViewPager2 swipe left/right between screens
+- OR tap tab to jump
+- Both methods sync (bottom nav highlight matches current screen)
+- Smooth page transition animation (0.4s slide)
+
+---
+
+## 4️⃣ ADMIN PANEL (55+ TOOLS)
+
+### 4.1 LOGIN FLOW (Same App)
+
+```
+Email: mdazizsim4@gmail.com
+Password: siam@123
+↓
+Firebase Auth check
+↓
+Fetch user.role from Firestore
+↓
+If role == "superadmin" | "admin" | "moderator"
+  → AdminApp (separate component tree)
+Else
+  → Player App
+```
+
+### 4.2 ADMIN DASHBOARD (HOME)
+
+**Layout:**
+
+```
+┌──────────────────────────────────┐
+│ TOPE TOUR ADMIN  [⚙️] [🔔] [🚪] │
+│                                  │
+│ ┌──────────┐  ┌──────────┐      │
+│ │ 👥 Users │  │ 🏆 Active│      │
+│ │  1,250   │  │  Tours   │      │ ← Glass cards
+│ │          │  │     12   │      │
+│ └──────────┘  └──────────┘      │
+│ ┌──────────┐  ┌──────────┐      │
+│ │ 💰 Pending│  │ 📤 Pending│     │
+│ │Deposits  │  │ Withdraws│      │
+│ │   23     │  │    15    │      │
+│ └──────────┘  └──────────┘      │
+├──────────────────────────────────┤
+│ QUICK ACTIONS:                   │
+│ [Create Tournament] [Approve Txn] │
+│                                  │
+│ RECENT ACTIVITY:                 │
+│ • User @john joined Tournament   │
+│ • Deposit ৳5,000 approved        │
+│ • Theme "Spider-Man" purchased   │
+└──────────────────────────────────┘
+```
+
+**Stats Cards (4 total):**
+- Total Users count (live)
+- Active Tournaments
+- Pending Deposits
+- Pending Withdrawals
+- All Liquid Glass styling
+
+**Quick Action Buttons:**
+- Create Tournament
+- Approve Deposit/Withdrawal
+- View Pending Items
+
+---
+
+### 4.3 TOURNAMENT MANAGEMENT
+
+**Features (Admin-controlled):**
+
+**Tournament List:**
+- All tournaments in Firestore
+- Filter: Active | Upcoming | Completed | Cancelled
+- Search by tournament name
+- FAB button: Create new
+
+**Create/Edit Tournament:**
+
+Fields:
+```
+- Tournament Name (text)
+- Description (text)
+- Match Type: BR | CS | LW | 1v1 (checkbox)
+- Map Name (text, e.g., Bermuda, Purgatory)
+- Start Date (date picker)
+- Start Time (time picker)
+- Prize Pool Amount (৳) (number)
+- Entry Fee (৳) (number)
+- Total Slots (number)
+- Tournament Banner Image (URL or upload)
+- Room ID (hidden until admin reveals)
+- Room Password (hidden until admin reveals)
+- Status: Active | Upcoming | Completed (dropdown)
+```
+
+**Tournament Detail Screen:**
+- All fields editable
+- View registered players list (with option to kick)
+- Button: "Reveal Room ID & Password" → sends to all registered players
+- Button: "Mark as Completed" → locks tournament
+- Button: "Cancel Tournament" → refunds all players
+- Button: "Duplicate Tournament" → clone all settings
+
+**Demo Tournaments (pre-loaded):**
+```
+Tournament 1:
+- Name: Bermuda Battle Royale
+- Type: BR
+- Map: Bermuda
+- Start: Jun 22, 2026 3:00 PM
+- Prize: ৳10,000
+- Entry: ৳500
+- Slots: 25/50
+- Status: Upcoming
+
+Tournament 2:
+- Name: Purgatory Clash Squad
+- Type: CS
+- Map: Purgatory
+- Start: Jun 21, 2026 7:00 PM
+- Prize: ৳5,000
+- Entry: ৳300
+- Slots: 10/30
+- Status: Active
+(Add 2-3 more)
+```
+
+---
+
+### 4.4 WALLET & TRANSACTION MANAGEMENT
+
+**Pending Deposits Tab:**
+- List of all pending deposit requests
+- Each card shows:
+  - User avatar + name
+  - Amount
+  - Method (bKash/Nagad)
+  - Transaction ID
+  - Date submitted
+  - [✅ Approve] [❌ Reject] buttons
+- On Approve: Status → "approved", balance auto-credited
+- On Reject: Status → "rejected", show reason input
+
+**Pending Withdrawals Tab:**
+- List of all pending withdrawal requests
+- Each card shows:
+  - User avatar + name
+  - Amount
+  - Method + phone number
+  - Date submitted
+  - [✅ Approve] [❌ Reject] buttons
+- On Approve: Status → "approved", deduct from balance
+- On Reject: Status → "rejected"
+
+**All Transactions Tab:**
+- Full history (all users, all types)
+- Filter by: Date range | Method (bKash/Nagad) | Status (Approved/Rejected/Pending) | Type (Deposit/Withdraw)
+- Search by username/TTID
+- Export to CSV (optional)
+
+**Manual Balance Adjust:**
+- Search user by name/TTID
+- View current balance
+- Input: Add or Deduct amount
+- Input: Reason (required)
+- On submit: Update balance, create transaction log
+
+**Demo Transactions (pre-loaded):**
+```
+Pending Deposits:
+- @player1 → ৳1,000 via bKash (TxID: ABC123)
+- @player2 → ৳2,000 via Nagad (TxID: XYZ789)
+
+Pending Withdrawals:
+- @player3 → ৳500 to 01812345678
+- @player4 → ৳1,200 to 01987654321
+
+Approved (past):
+- @player5 → ৳5,000 (Approved Jun 20)
+```
+
+---
+
+### 4.5 USER MANAGEMENT
+
+**User List:**
+- All registered users
+- Search by name | TTID | email | username
+- Filter: Active | Banned | Pro | Free
+- Each row shows: Avatar | Name | TTID | Balance | Join Date | Pro Status | [View Details]
+
+**User Detail Screen:**
+- Full profile
+- Current balance
+- Join date
+- Email
+- Phone
+- Total matches joined
+- Total tournaments created
+- Total deposits
+- Total withdrawals
+- Match history list
+- Transaction history list
+
+**Actions:**
+- ✏️ **Edit display name**
+- 👑 **Assign admin role** (Superadmin only)
+- 🔒 **Ban/Unban** with reason
+- 💰 **Manual balance adjust**
+- 🔑 **Reset password** (Firebase sends reset email)
+- 📩 **Send Mail** (opens Mail composer, see 4.6)
+
+**Demo Users (pre-loaded):**
+```
+User 1: John Doe (@johndoe)
+- TTID: TT-ABC123DEF
+- Balance: ৳5,250
+- Status: Pro (Max)
+- Joined: Jun 1, 2026
+- Email: john@demo.com
+- Matches: 5
+
+User 2: Jane Smith (@janesmith)
+- TTID: TT-XYZ789GHI
+- Balance: ৳1,500
+- Status: Free
+- Joined: Jun 10, 2026
+- Email: jane@demo.com
+- Matches: 2
+
+User 3: Admin Test (@admintest)
+- Role: Admin
+- Can perform admin actions
+- Created by: Superadmin
+(Add 2-3 more demo users)
+```
+
+---
+
+### 4.6 MAIL SYSTEM
+
+**Mail Interface:**
+- Search user by name/username/TTID
+- View user details: Join date, Pro/Max status, match history, transactions, phone, email, username, UID
+- Compose message: Title + message body
+- Send button
+- Message sent to user's Mail tab (if Pro/Max)
+
+**How It Works:**
+- Admin searches → finds user profile
+- Admin clicks "Send Mail" → opens message composer
+- Admin enters message (title + body)
+- Admin clicks Send
+- Message stored in Firestore: /users/{userId}/mail/{messageId}
+- User (if Pro/Max) sees in Profile → Mail tab
+- User can read but NOT reply (read-only, like broadcast)
+- User can't see Mail tab if free account
+
+**Demo Messages (pre-loaded in Max user's Mail):**
+```
+Message 1:
+- From: Admin
+- Title: Welcome to Tope Tour Max!
+- Body: You now have access to exclusive features...
+- Date: Jun 20, 2026
+
+Message 2:
+- From: Admin
+- Title: New Spider-Man Theme Available!
+- Body: Exclusive premium theme now available for Max subscribers...
+- Date: Jun 19, 2026
+```
+
+---
+
+### 4.7 REDEEM CODE MANAGEMENT
+
+**Code List:**
+- All redeem codes
+- Each shows: Code | Reward Amount | Used Count | Usage Limit | Expiry Date | Status (Active/Inactive/Expired)
+- Edit | Delete | Disable buttons
+
+**Create Code:**
+- Input: Custom code text (e.g., "WELCOME100")
+- Input: Reward amount (৳)
+- Input: Usage limit (how many users can use)
+- Input: Expiry date (date picker)
+- Toggle: Active/Inactive
+- On save: Store in /redeem_codes collection
+
+**Code Detail:**
+- View who used this code (list of users + dates)
+- Edit reward/limit/expiry
+- Enable/Disable toggle
+- Delete button
+
+**VIP Redeem Codes (Special):**
+- Admin creates custom codes
+- Admin sends via Mail to Pro/Max users as "Gift"
+- Users see in Mail, then apply in Redeem section
+
+**Demo Codes (pre-loaded):**
+```
+Code 1:
+- Code: WELCOME100
+- Reward: ৳100
+- Limit: Unlimited
+- Used: 0
+- Expiry: Dec 31, 2026
+- Status: Active
+
+Code 2:
+- Code: DEPOSIT500
+- Reward: ৳500
+- Limit: 50 users
+- Used: 23
+- Expiry: Jun 30, 2026
+- Status: Active
+
+Code 3 (VIP):
+- Code: MAXBONUS1000
+- Reward: ৳1,000
+- Limit: 10 Max subscribers only
+- Used: 3
+- Expiry: Jun 30, 2026
+- Status: Active
+(Add 1-2 more)
+```
+
+---
+
+### 4.8 BANNER MANAGEMENT
+
+**Banner List:**
+- All announcement banners
+- Each shows: Image | Title | Enable/Disable toggle | Delete
+- Drag to reorder
+
+**Add Banner:**
+- Upload image (or URL)
+- Title/description (optional)
+- Schedule: Show from date → to date (optional, leave empty for permanent)
+- Enable/Disable toggle
+- Save
+
+**Announcement Ticker:**
+- Text input for scrolling announcement
+- Enable/Disable toggle
+- Save to /settings/announcement
+
+**Demo Banners (pre-loaded):**
+```
+Banner 1:
+- Title: "New Tournament Live!"
+- Image: (colored image)
+- Status: Active
+- Schedule: Jun 20-30, 2026
+
+Banner 2:
+- Title: "Upgrade to Pro Today!"
+- Image: (colored image)
+- Status: Active
+- Schedule: Permanent
+
+Announcement Ticker:
+- "🔥 Spider-Man theme now available! | Limited time offer!"
+```
+
+---
+
+### 4.9 PROMO CODE SYSTEM (Deposits)
+
+**Promo Code Management:**
+- Create promo codes for deposits
+- Each promo shows: Code | Discount/Bonus | Valid Date Range | Usage Limit | Status
+
+**Create Promo:**
+- Input: Code name (e.g., "DEPOSIT50")
+- Input: Discount/bonus type (Fixed ৳ or %)
+- Input: Amount
+- Input: Valid from date → to date
+- Input: Usage limit
+- Toggle: Active/Inactive
+- Save
+
+**How Users Use:**
+- User in Deposit page enters promo code
+- System checks /promo_codes collection
+- If valid: "Promo applied! +৳50 bonus" (example)
+- If invalid: Red error, shake animation
+- Deposit proceeds with promo applied
+
+**Demo Promos (pre-loaded):**
+```
+Promo 1:
+- Code: DEPOSIT50
+- Bonus: +৳50 on deposit
+- Valid: Jun 20-30, 2026
+- Status: Active
+
+Promo 2:
+- Code: NEWUSER100
+- Bonus: +৳100 (first deposit only)
+- Valid: Jun 15-Jul 15, 2026
+- Status: Active
+```
+
+---
+
+### 4.10 THEME SETTINGS
+
+**Theme Content Management:**
+- View all 6 themes
+- For paid themes: Mark which users have access (Pro/Max)
+- Edit theme colors/descriptions (optional)
+
+**Default Theme:**
+- Carbon Dark Red + White
+- Can't be disabled
+- Can't be changed (locked)
+
+---
+
+### 4.11 SUBSCRIPTION MANAGEMENT
+
+**Current Subscribers:**
+- List all Pro subscribers
+- List all Max subscribers
+- Each shows: User name | Join date | Plan | Expiry (if applicable) | Status
+
+**Issue Subscription (Manual):**
+- Search user
+- Select plan (Pro | Max)
+- Set expiry date
+- Issue → gives access to all benefits immediately
+
+**Demo Subscriptions (pre-loaded):**
+```
+Pro Subscribers:
+- @player2 (Pro) - Expires: Jul 20, 2026
+- @player3 (Pro) - Expires: Sep 15, 2026
+
+Max Subscribers:
+- @johndoe (Max) - Expires: Aug 30, 2026
+- @player4 (Max) - Expires: Dec 31, 2026
+```
+
+---
+
+### 4.12 ANALYTICS & REPORTS
+
+**Dashboard Stats:**
+- Total users (live count)
+- Total revenue (deposits - withdrawals)
+- Top 10 active players
+- Tournament fill rate (%)
+- Daily transactions summary (bar chart)
+
+**Reports:**
+- Generate daily/weekly/monthly reports
+- Export as CSV
+
+---
+
+### 4.13 SETTINGS (Superadmin Only)
+
+**Payment Settings:**
+- bKash number (editable, superadmin only)
+- Nagad number (editable, superadmin only)
+- Save → /settings/payment
+
+**App Control:**
+- Maintenance mode toggle (player app shows "Under maintenance" screen)
+- Min deposit amount (default ৳20)
+- Min withdrawal amount (default ৳50)
+- Force update notice (text + toggle)
+
+**Admin Management:**
+- Add admin: Search by email → assign role (admin | moderator)
+- Remove admin: Demote to player
+- View all admins
+
+**Social Links:**
+- Telegram channel URL
+- Facebook page URL
+
+**Demo Settings (pre-loaded):**
+```
+Payment:
+- bKash: 01812345678
+- Nagad: 01987654321
+
+App Control:
+- Maintenance: Off
+- Min Deposit: ৳20
+- Min Withdraw: ৳50
+
+Social:
+- Telegram: https://t.me/topetour
+- Facebook: https://fb.com/topetour
+```
+
+---
+
+### 4.14 ACTIVITY LOG
+
+**All Admin Actions:**
+- Admin name | Action | Target user/tournament | Timestamp
+- Filter by date/admin/action type
+- Export log (CSV)
+
+**Actions Logged:**
+- Approved/Rejected deposit/withdrawal
+- Created/Edited/Deleted tournament
+- Banned/Unbanned user
+- Manual balance adjust
+- Redeem code created/disabled
+- Settings changed
+- Admin added/removed
+- Mail sent
+
+---
+
+## 5️⃣ THEME SYSTEM (6 THEMES)
+
+### 5.1 THEME ARCHITECTURE
+
+**Each theme includes:**
+- Color palette (primary, secondary, accent)
+- Custom 2D character/element animations
+- UI component styling (cards, buttons, text)
+- Background effects
+- Animated elements (2D only, no 3D)
+
+**Theme Selection (Profile → "Themes" card):**
+```
+┌────────────────────────────┐
+│ 🎨 THEMES                  │
+├────────────────────────────┤
+│ [1] Default (✓ Selected)   │ ← Carbon Dark Red + White
+│ [2] Neon Glow              │ ← Free
+│ [3] Ocean Blue             │ ← Free
+│ [4] SPIDER-MAN (🔒)        │ ← Locked, Pro only
+│ [5] LAMBORGHINI (🔒)       │ ← Locked, Pro only
+│ [6] COSMIC GAROU (🔒)      │ ← Locked, Max only
+├────────────────────────────┤
+│ Click to preview + select
+│ [APPLY] button
+└────────────────────────────┘
+```
+
+**On Apply:**
+- 5-second animation sequence (theme character appears/disappears)
+- Loading bar
+- Theme switches globally (all screens)
+- Dark/Light toggle disabled (except default theme)
+
+---
+
+### 5.2 THEME 1 — DEFAULT (Free)
+
+**Name:** Carbon Dark Red
+**Colors:** Dark Red (#7D0D0D), White (#FFFFFF), Black (#1A1A1A)
+**Default Theme:** Always available
+**Dark/Light Mode:** ✅ Enabled (user can toggle)
+
+**UI:**
+- White background
+- Dark red accents (buttons, highlights)
+- Black text
+- Liquid Glass cards (unchanged)
+
+**Animations:**
+- None (clean, minimal)
+
+---
+
+### 5.3 THEME 2 — FREE THEME 1
+
+**Name:** Neon Glow
+**Colors:** Neon Purple, Dark background, White accents
+**Dark/Light Mode:** ❌ Disabled (theme is fixed)
+
+**UI:**
+- Dark background (#1A1A1A)
+- Neon purple accents (#9D00FF)
+- White text
+- Glowing borders on cards
+
+**Animations:**
+- Subtle glow pulse on card borders
+
+---
+
+### 5.4 THEME 3 — FREE THEME 2
+
+**Name:** Ocean Blue
+**Colors:** Ocean Blue (#0066CC), Light cyan, White
+**Dark/Light Mode:** ❌ Disabled
+
+**UI:**
+- Light cyan background
+- Ocean blue buttons/highlights
+- Clean, minimal design
+
+**Animations:**
+- Subtle wave animation in background (very slow)
+
+---
+
+### 5.5 THEME 4 — SPIDER-MAN (Locked, Pro/Max)
+
+**Name:** Spider-Man
+**Colors:** Red (#DC2626), Blue (#0066FF), White (#FFFFFF), Black (#1A1A1A)
+**Access:** Pro or Max subscribers
+**Dark/Light Mode:** ❌ Disabled
+
+**UI:**
+- Red dominant, blue accents
+- Black text/borders
+- All cards themed Spider-Man color scheme
+- Liquid Glass effect maintained
+
+**2D Animated Character:**
+- Tiny Spider-Man (2D cartoon illustration)
+- Appears on match cards (top-right corner)
+- Swinging on web (animated, loops)
+- Glow effect around figure
+- Size: ~40x40px
+
+**Apply Animation (on theme selection):**
+```
+1. Click APPLY
+2. 5-second animation starts:
+   - Spider-Man swings across screen from left to right
+   - Trail of web behind him
+   - Dramatic swing entrance
+3. At 350 seconds visible, Spider-Man banishes
+4. Theme fully applied
+5. On every app screen, tiny Spider-Man visible on cards
+```
+
+**Code Notes:**
+- Use SVG for Spider-Man character (simple 2D path)
+- Use CSS keyframes for swing animation
+- Loop animation on match cards
+
+---
+
+### 5.6 THEME 5 — LAMBORGHINI (Locked, Pro/Max)
+
+**Name:** Baby Lamborghini
+**Colors:** Baby Pink (#FFB6D9), White (#FFFFFF), Black (#1A1A1A)
+**Access:** Pro or Max subscribers
+**Dark/Light Mode:** ❌ Disabled
+
+**UI:**
+- Baby pink dominant
+- White background
+- Black highlights (headers, borders)
+- Liquid Glass + pink tint
+
+**2D Animated Character:**
+- Tiny Lamborghini (2D flat design, side view)
+- Appears somewhere on app (maybe bottom corner)
+- Zooms left-to-right at speed
+- Disappears off-screen
+
+**Apply Animation:**
+```
+1. Click APPLY
+2. 5-second animation:
+   - Lamborghini zooms from left to right across screen
+   - Engine sound/motion lines around it
+   - Fast zoom effect
+3. Disappears at 350 sec visible
+4. Theme applied
+5. Subtle Lambo animation loops on certain sections (optional)
+```
+
+**Code Notes:**
+- Use SVG for Lambo (simple 2D car outline)
+- Use CSS transform translate for zoom effect
+
+---
+
+### 5.7 THEME 6 — COSMIC GAROU (Locked, Max Only)
+
+**Name:** Cosmic Garou
+**Colors:** Deep space (#0a0a1a), Cosmic purple (#9D4EDD), Stars (#FFFFFF)
+**Access:** Max subscribers only
+**Dark/Light Mode:** ❌ Disabled
+
+**UI:**
+- Deep space background (cosmic galaxy texture)
+- Purple accents
+- All cards: Apple Liquid Glass effect (blurred, translucent)
+- Subtle star elements scattered
+
+**Background Effects:**
+- Animated cosmic galaxy (stars, nebula)
+- VERY slow movement (almost imperceptible but moving)
+- Purpose: Premium, sophisticated feel
+
+**2D Animated Character:**
+- Tiny Cosmic Garou (2D anime character illustration, 2D assets)
+- Appears after 2-3 minutes of use
+- Shows "attitude pose" (boss entrance animation)
+- Animated entrance: Appears with starburst effect
+- Displays for 5-10 seconds
+- Then banishes
+
+**Apply Animation:**
+```
+1. Click APPLY
+2. Immediate theme switch (no intro character)
+3. After 2-3 minutes in app:
+   - Cosmic Garou appears (center screen or corner)
+   - Starburst entrance animation
+   - Character shows "attitude" (static pose, subtle bounce)
+   - Glow effect around character
+   - Character visible for 5-10 sec
+   - Then fades/banishes
+4. Repeat: Appears every 10-15 minutes (or once per session)
+```
+
+**Code Notes:**
+- Use canvas or SVG for animated cosmic background
+- Use CSS for slow-moving stars (transform: translateX over 60s, infinite)
+- Use SVG/PNG for Garou character
+- Schedule appearance with setTimeout/interval
+
+---
+
+## 6️⃣ SUBSCRIPTION SYSTEM
+
+### 6.1 SUBSCRIPTION PLANS
+
+**Tope Pro:**
+- **Access to:** 2 out of 3 paid themes (Spider-Man + Lamborghini, NOT Cosmic Garou)
+- **Badge:** Pro badge (custom design, blue background, "PRO" text)
+- **Badge Animation:** Glow pulse every 2 seconds (subtle)
+- **VIP Redeem Codes:** Receive custom codes daily (admin sends via Mail)
+- **Mail Access:** Can read admin messages (read-only)
+- **Price:** ৳199/month (or one-time, to be decided)
+
+**Tope Max:**
+- **Access to:** All 3 paid themes (Spider-Man, Lamborghini, Cosmic Garou)
+- **Badge:** Max badge (custom design, gold background, "MAX" text, larger than Pro)
+- **Badge Animation:** Glow pulse + rotation (more prominent than Pro)
+- **VIP Redeem Codes:** Receive premium custom codes (higher rewards)
+- **Mail Access:** Can read admin messages (read-only)
+- **Price:** ৳499/month (or one-time)
+
+### 6.2 SUBSCRIPTION BADGE (Profile)
+
+**Location:** Profile page, next to user avatar or name
+**Display:**
+- Pro badge: Blue (#0066FF) background, white "PRO" text
+- Max badge: Gold (#FFD700) background, white "MAX" text
+- Badge size: ~50x50px
+- Custom design (not text, actual badge image)
+
+**Animation:**
+- Glow pulse: Opacity 1.0 → 0.7 → 1.0 every 2 seconds
+- Pro: Subtle glow
+- Max: More prominent glow + slow 360° rotation (optional)
+
+### 6.3 SUBSCRIPTION PURCHASE FLOW
+
+**Trigger:** Profile page → "Upgrade to Pro/Max" button (for free users)
+
+**Flow:**
+1. Show subscription plans side-by-side:
+   ```
+   ┌─ TOPE PRO ─┐    ┌─ TOPE MAX ─┐
+   │ ৳199/month │    │ ৳499/month │
+   │            │    │            │
+   │ • 2 Themes │    │ • 3 Themes │
+   │ • VIP Codes│    │ • VIP Codes│
+   │ • Mail     │    │ • Mail     │
+   │            │    │            │
+   │ [UPGRADE]  │    │ [UPGRADE]  │
+   └────────────┘    └────────────┘
+   ```
+
+2. On click [UPGRADE]:
+   - Show payment method (same as deposit/withdraw)
+   - bKash / Nagad selection
+   - Amount display
+   - Enter TxID
+   - Slide to verify
+
+3. On success:
+   - Create subscription record in Firestore /subscriptions/{userId}
+   - Mark plan (Pro | Max)
+   - Set expiry (30 days from now)
+   - Update user.pro_status field
+   - Show toast "Subscription activated! Enjoy benefits."
+   - Redirect to updated Profile (shows badge)
+
+### 6.4 DEMO SUBSCRIPTION STATUS
+
+**Demo User 1 (@johndoe):**
+- Pro Status: **Max**
+- Subscription Expiry: Aug 30, 2026
+- Badge visible: Max (gold, glowing)
+- Has access to: All 3 paid themes, VIP mail
+
+**Demo User 2 (@janesmith):**
+- Pro Status: **Free**
+- No badge
+- Can see: 1 default + 2 free themes (locked: Spider-Man, Lamborghini, Cosmic Garou)
+- Mail tab not visible
+
+---
+
+## 7️⃣ DEMO DATA STRUCTURE
+
+### 7.1 LOCAL STORAGE (No Firebase)
+
+All demo data stored in `localStorage` (key-value pairs):
+
+```javascript
+// Users
+localStorage.setItem('demo_users', JSON.stringify([
+  {
+    id: 'user1',
+    ttid: 'TT-ABC123',
+    name: 'John Doe',
+    username: 'johndoe',
+    email: 'john@demo.com',
+    password: 'demo123',
+    balance: 5250,
+    pro_status: 'max',
+    pro_expiry: '2026-08-30',
+    language: 'en',
+    theme: 'default',
+    dark_mode: false,
+    avatar: null,
+    joined_date: '2026-06-01',
+    banned: false
+  },
+  {
+    id: 'user2',
+    ttid: 'TT-XYZ789',
+    name: 'Jane Smith',
+    username: 'janesmith',
+    email: 'jane@demo.com',
+    password: 'demo123',
+    balance: 1500,
+    pro_status: 'free',
+    language: 'bn',
+    theme: 'default',
+    dark_mode: true,
+    avatar: null,
+    joined_date: '2026-06-10',
+    banned: false
+  }
+  // ... more users
+]))
+
+// Tournaments
+localStorage.setItem('demo_tournaments', JSON.stringify([
+  {
+    id: 't1',
+    name: 'Bermuda Battle Royale',
+    type: 'BR',
+    map: 'Bermuda',
+    start_date: '2026-06-22',
+    start_time: '15:00',
+    prize_pool: 10000,
+    entry_fee: 500,
+    total_slots: 50,
+    filled_slots: 25,
+    status: 'upcoming',
+    room_id: 'ROOM123',
+    room_password: 'PASS123',
+    banner: null,
+    registered_players: ['user1', 'user3', ...]
+  }
+  // ... more tournaments
+]))
+
+// Transactions
+localStorage.setItem('demo_transactions', JSON.stringify([
+  {
+    id: 'txn1',
+    user_id: 'user1',
+    type: 'deposit',
+    method: 'bKash',
+    amount: 1000,
+    tx_id: 'ABC123XYZ',
+    status: 'approved',
+    created_at: '2026-06-20',
+    approved_by: 'admin1',
+    approved_at: '2026-06-20'
+  }
+  // ... more transactions
+]))
+
+// Redeem Codes
+localStorage.setItem('demo_redeem_codes', JSON.stringify([
+  {
+    id: 'code1',
+    code: 'WELCOME100',
+    reward: 100,
+    limit: 0,
+    used: 0,
+    expiry: '2026-12-31',
+    active: true,
+    used_by: []
+  }
+  // ... more codes
+]))
+
+// Themes
+localStorage.setItem('demo_themes', JSON.stringify([
+  {
+    id: 'theme1',
+    name: 'Carbon Dark Red',
+    type: 'default',
+    colors: { primary: '#DC143C', secondary: '#FFFFFF' },
+    locked: false,
+    free: true
+  },
+  {
+    id: 'theme4',
+    name: 'Spider-Man',
+    type: 'paid',
+    colors: { primary: '#DC2626', secondary: '#0066FF' },
+    locked: true,
+    free: false,
+    requires: 'pro'
+  }
+  // ... more themes
+]))
+
+// Leaderboard
+localStorage.setItem('demo_leaderboard', JSON.stringify([
+  { rank: 1, name: 'John Doe', username: 'johndoe', score: 5600, avatar: null },
+  { rank: 2, name: 'Jane Smith', username: 'janesmith', score: 5200, avatar: null },
+  // ... more users
+]))
+
+// Mail
+localStorage.setItem('demo_mail_user1', JSON.stringify([
+  {
+    id: 'mail1',
+    from: 'admin',
+    title: 'Welcome to Tope Tour Max!',
+    body: 'You now have access to exclusive features...',
+    date: '2026-06-20',
+    read: false
+  }
+  // ... more messages
+]))
+```
+
+### 7.2 SESSION/AUTH
+
+```javascript
+// Current logged-in user (localStorage)
+localStorage.setItem('current_user', JSON.stringify({
+  id: 'user1',
+  ttid: 'TT-ABC123',
+  name: 'John Doe',
+  username: 'johndoe',
+  pro_status: 'max',
+  token: 'demo_token_123'
+}))
+
+// Login check
+function isLoggedIn() {
+  return !!localStorage.getItem('current_user')
+}
+
+function getCurrentUser() {
+  return JSON.parse(localStorage.getItem('current_user'))
+}
+```
+
+---
+
+## 8️⃣ FIREBASE INTEGRATION (When Ready)
+
+### 8.1 FIRESTORE COLLECTIONS
+
+```
+/users/{userId}
+  - name, username, email, password_hash, ttid
+  - balance, pro_status, pro_expiry
+  - language, theme, dark_mode
+  - avatar_url, joined_date, banned
+
+/admin_users/{adminId}
+  - name, email, password_hash
+  - role (superadmin|admin|moderator)
+  - created_at, last_login
+
+/tournaments/{tournamentId}
+  - name, type, map, start_date, start_time
+  - prize_pool, entry_fee, total_slots, filled_slots
+  - status, room_id, room_password, banner_url
+  - registered_players: [userId, ...]
+  - created_by, created_at
+
+/transactions/{transactionId}
+  - userId, type (deposit|withdraw|manual_adjust)
+  - method, amount, tx_id (if deposit/withdraw)
+  - withdraw_number (if withdraw)
+  - status (pending|approved|rejected)
+  - reason (if rejected), approved_by, approved_at
+  - created_at
+
+/redeem_codes/{codeId}
+  - code, reward_amount
+  - usage_limit, used_count
+  - expiry_date, active
+  - created_at, used_by: {userId: timestamp, ...}
+
+/promo_codes/{promoId}
+  - code, discount_type (fixed|percentage)
+  - amount, valid_from, valid_to
+  - usage_limit, used_count, active
+  - created_at
+
+/settings/payment
+  - bkash_number, nagad_number
+
+/settings/maintenance
+  - is_active, message
+
+/banners/{bannerId}
+  - image_url, title, description
+  - schedule_from, schedule_to, active
+  - order (for display priority)
+
+/admin_logs/{logId}
+  - admin_id, admin_name, action
+  - target_id, target_type, details, timestamp
+
+/subscriptions/{userId}
+  - user_id, plan (pro|max)
+  - purchase_date, expiry_date, auto_renew
+  - payment_method, transaction_id
+```
+
+### 8.2 FIREBASE SECURITY RULES (Initial)
+
+```firestore
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Public read for login
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Admin only
+    match /admin_users/{adminId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    
+    // Tournament access
+    match /tournaments/{tournamentId} {
+      allow read: if true;
+      allow write: if isAdmin(request.auth.uid);
+    }
+    
+    // User transactions
+    match /transactions/{transactionId} {
+      allow read: if request.auth.uid == resource.data.userId;
+      allow write: if isAdmin(request.auth.uid) || request.auth != null;
+    }
+    
+    // Public read for redeem/promo
+    match /redeem_codes/{codeId} {
+      allow read: if true;
+      allow write: if isAdmin(request.auth.uid);
+    }
+    
+    match /promo_codes/{promoId} {
+      allow read: if true;
+      allow write: if isAdmin(request.auth.uid);
+    }
+    
+    // Settings
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isSuperadmin(request.auth.uid);
+    }
+    
+    // Helper functions
+    function isAdmin(uid) {
+      return get(/databases/$(database)/documents/admin_users/$(uid)).data.role in ['superadmin', 'admin'];
+    }
+    
+    function isSuperadmin(uid) {
+      return get(/databases/$(database)/documents/admin_users/$(uid)).data.role == 'superadmin';
+    }
+  }
+}
+```
+
+### 8.3 Migration Path (Demo → Firebase)
+
+```
+Step 1: Create Firestore collections + security rules
+Step 2: Modify auth functions to check Firestore instead of localStorage
+Step 3: Replace localStorage reads with Firestore queries
+Step 4: Implement real-time listeners (for live leaderboard, transactions)
+Step 5: Test end-to-end
+Step 6: Deploy
+```
+
+---
+
+## 9️⃣ CODE ARCHITECTURE
+
+### 9.1 PROJECT STRUCTURE
+
+```
+tope-tour/
+├── src/
+│   ├── components/
+│   │   ├── Login.jsx
+│   │   ├── Register.jsx
+│   │   ├── Home.jsx
+│   │   ├── Wallet.jsx
+│   │   ├── Leaderboard.jsx
+│   │   ├── History.jsx
+│   │   ├── Profile.jsx
+│   │   ├── AdminDashboard.jsx
+│   │   ├── TournamentManagement.jsx
+│   │   ├── TransactionManagement.jsx
+│   │   ├── UserManagement.jsx
+│   │   └── ... (more components)
+│   ├── pages/
+│   │   ├── PlayerApp.jsx
+│   │   └── AdminApp.jsx
+│   ├── context/
+│   │   ├── AuthContext.jsx
+│   │   ├── ThemeContext.jsx
+│   │   └── DemoDataContext.jsx
+│   ├── hooks/
+│   │   ├── useDemoData.js
+│   │   ├── useAuth.js
+│   │   └── useTheme.js
+│   ├── utils/
+│   │   ├── demo-data.js
+│   │   ├── constants.js
+│   │   └── helpers.js
+│   ├── styles/
+│   │   ├── globals.css
+│   │   ├── theme.css
+│   │   └── animations.css
+│   ├── assets/
+│   │   ├── icons/ (custom SVG)
+│   │   ├── images/
+│   │   └── characters/ (2D theme characters)
+│   └── App.jsx
+├── public/
+│   └── index.html
+├── package.json
+└── README.md
+```
+
+### 9.2 KEY FUNCTIONS
+
+```javascript
+// Authentication
+function login(email, password) { }
+function register(name, username, email, password) { }
+function logout() { }
+
+// Demo Data
+function loadDemoData() { }
+function getDemoUsers() { }
+function getDemoTournaments() { }
+
+// Transactions
+function submitDeposit(amount, method, txId) { }
+function submitWithdraw(amount, method, number) { }
+function approveTransaction(txId) { }
+
+// Themes
+function applyTheme(themeId) { }
+function getThemeStyle(themeName) { }
+
+// Redeem Codes
+function validateRedeemCode(code) { }
+function applyRedeemCode(code) { }
+
+// Promo Codes
+function validatePromoCode(code) { }
+
+// Mail
+function sendMail(userId, title, body) { }
+function getMail(userId) { }
+
+// Subscription
+function purchaseSubscription(plan, amount, method) { }
+function checkProStatus(userId) { }
+```
+
+### 9.3 CODE STYLE GUIDELINES
+
+- **No component > 300 lines** (split into smaller components)
+- **Use custom hooks for logic** (not inline in components)
+- **Functional components only** (no class components)
+- **Use React Context for global state** (Auth, Theme, Demo Data)
+- **CSS modules or styled-components** for styling (not inline)
+- **Comments on complex logic** (brief, clear)
+- **Proper error handling** (try-catch, error boundaries)
+
+---
+
+## 🔟 IMPLEMENTATION ROADMAP
+
+### Phase 1: Core UI (Week 1)
+- [ ] Splash screen
+- [ ] Login/Register pages
+- [ ] Bottom navigation
+- [ ] Home page (basic, no real data)
+- [ ] All 5 tabs (Player views)
+
+### Phase 2: Demo Features (Week 2)
+- [ ] Demo data loading (localStorage)
+- [ ] Wallet UI (no deposit/withdraw logic yet)
+- [ ] Leaderboard display
+- [ ] History display
+- [ ] Profile page
+
+### Phase 3: Interactions (Week 3)
+- [ ] Login authentication (demo mode)
+- [ ] Deposit/Withdraw flows
+- [ ] Redeem code validation
+- [ ] Promo code validation
+- [ ] Theme switching (all 6 themes)
+- [ ] Dark/Light mode
+- [ ] Language switching
+
+### Phase 4: Admin Panel (Week 4)
+- [ ] Admin login (hardcoded: mdazizsim4@gmail.com)
+- [ ] Dashboard
+- [ ] Tournament management
+- [ ] Transaction management
+- [ ] User management
+- [ ] Mail system
+- [ ] Settings
+
+### Phase 5: Polish & Testing (Week 5)
+- [ ] Animations (all 8 types)
+- [ ] Custom icons (replace placeholders)
+- [ ] 2D theme characters (Spider-Man, Lamborghini, Garou)
+- [ ] Theme apply animations (5-second sequences)
+- [ ] Badge designs (Pro/Max)
+- [ ] UI polish (spacing, typography, colors)
+- [ ] Demo data validation
+
+### Phase 6: Firebase Integration (Week 6)
+- [ ] Create Firestore collections
+- [ ] Set security rules
+- [ ] Migrate localStorage → Firebase
+- [ ] Real-time listeners
+- [ ] End-to-end testing
+
+### Phase 7: Deployment (Week 7)
+- [ ] Remove demo banner (if applicable)
+- [ ] Deploy to Vercel
+- [ ] WebIntoApp APK generation
+- [ ] Testing on phone
+- [ ] Final fixes
+
+---
+
+## 🎯 SUMMARY
+
+**Tope Tour is a complete Free Fire tournament platform with:**
+
+✅ Professional player & admin apps (same APK, role-based)
+✅ 6 premium themes (2D animated, custom characters)
+✅ Subscription system (Pro/Max with badges)
+✅ Full demo mode (test everything before Firebase)
+✅ Liquid glass UI (modern, premium aesthetic)
+✅ 55+ admin tools
+✅ Custom icons (no emojis)
+✅ Multi-language (বাংলা + English)
+✅ Complete animations (8 types)
+
+**Ready to build with OpenCode, DeepSeek v4 + MiMo!** 🚀
+
+---
+
+**END OF PRD v2.0**
+
+---
+
+Bhai, এখন সবকিছু আছে! 💯
+
+**OpenCode-তে এই PRD paste করো, DeepSeek/MiMo কে বলো start করতে।** 
+
+**Ready?** 🚀

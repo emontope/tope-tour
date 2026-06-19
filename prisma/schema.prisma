@@ -1,0 +1,198 @@
+// Tope Tour — Free Fire Tournament Platform
+// Prisma schema (SQLite)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  ttid         String   @unique // Tope Tour ID e.g. TT-ABC123
+  name         String
+  username     String   @unique
+  email        String   @unique
+  passwordHash String
+  phone        String?
+  balance      Int      @default(0)
+  proStatus    String   @default("free") // free | pro | max
+  proExpiry    DateTime?
+  language     String   @default("en") // en | bn
+  theme        String   @default("default")
+  darkMode     Boolean  @default(false)
+  avatarUrl    String?
+  joinedDate   DateTime @default(now())
+  banned       Boolean  @default(false)
+  banReason    String?
+  role         String   @default("player") // player | moderator | admin | superadmin
+  totalMatches Int      @default(0)
+  totalScore   Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  transactions      Transaction[]
+  registrations     Registration[]
+  mailsReceived     Mail[]       @relation("MailRecipient")
+  mailsSent         Mail[]       @relation("MailSender")
+  redeemUsages      RedeemUsage[]
+  subscriptions     Subscription[]
+  adminLogs         AdminLog[]   @relation("AdminActor")
+}
+
+model Tournament {
+  id                String   @id @default(cuid())
+  name              String
+  description       String?
+  type              String   // BR | CS | LW | 1v1
+  map               String
+  startDate         DateTime
+  prizePool         Int
+  entryFee          Int
+  totalSlots        Int
+  filledSlots       Int      @default(0)
+  status            String   @default("upcoming") // upcoming | active | completed | cancelled
+  roomId            String?
+  roomPassword      String?
+  roomRevealed      Boolean  @default(false)
+  bannerUrl         String?
+  createdBy         String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  registrations Registration[]
+}
+
+model Registration {
+  id            String   @id @default(cuid())
+  userId        String
+  tournamentId  String
+  result        String?  // completed | eliminated | won | null (in progress)
+  prizeWon      Int      @default(0)
+  kills         Int      @default(0)
+  position      Int?
+  createdAt     DateTime @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tournamentId])
+}
+
+model Transaction {
+  id             String   @id @default(cuid())
+  userId         String
+  type           String   // deposit | withdraw | manual_adjust | subscription | redeem
+  method         String?  // bKash | Nagad | system
+  amount         Int
+  txId           String?
+  withdrawNumber String?
+  status         String   @default("pending") // pending | approved | rejected
+  reason         String?
+  promoCode      String?
+  promoBonus     Int      @default(0)
+  approvedBy     String?
+  approvedAt     DateTime?
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RedeemCode {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  reward      Int
+  usageLimit  Int      @default(0) // 0 = unlimited
+  usedCount   Int      @default(0)
+  expiry      DateTime?
+  active      Boolean  @default(true)
+  vipOnly     Boolean  @default(false) // only Pro/Max can use
+  createdAt   DateTime @default(now())
+
+  usages RedeemUsage[]
+}
+
+model RedeemUsage {
+  id        String   @id @default(cuid())
+  codeId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  code RedeemCode @relation(fields: [codeId], references: [id], onDelete: Cascade)
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([codeId, userId])
+}
+
+model PromoCode {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  discountType String  // fixed | percentage
+  amount      Int
+  validFrom   DateTime
+  validTo     DateTime
+  usageLimit  Int      @default(0)
+  usedCount   Int      @default(0)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model Mail {
+  id        String   @id @default(cuid())
+  senderId  String?
+  recipientId String
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  sender    User? @relation("MailSender", fields: [senderId], references: [id], onDelete: SetNull)
+  recipient User  @relation("MailRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+}
+
+model Banner {
+  id          String   @id @default(cuid())
+  title       String?
+  imageUrl    String
+  linkUrl     String?
+  scheduleFrom DateTime?
+  scheduleTo  DateTime?
+  active      Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+}
+
+model Setting {
+  id    String @id
+  value String
+}
+
+model Subscription {
+  id            String   @id @default(cuid())
+  userId        String
+  plan          String   // pro | max
+  purchaseDate  DateTime @default(now())
+  expiryDate    DateTime
+  paymentMethod String?
+  transactionId String?
+  active        Boolean  @default(true)
+  amount        Int      @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AdminLog {
+  id         String   @id @default(cuid())
+  adminId    String
+  adminName  String
+  action     String
+  targetType String? // user | tournament | transaction | redeem_code | etc.
+  targetId   String? // generic ID (not FK — can be any entity)
+  details    String?
+  createdAt  DateTime @default(now())
+
+  admin User @relation("AdminActor", fields: [adminId], references: [id], onDelete: Cascade)
+}
